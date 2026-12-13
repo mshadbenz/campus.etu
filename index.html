@@ -1697,7 +1697,7 @@ function sgOpen(s){
    let rows=null,amt="";
    let rc=null;if(t==="receipt"||t==="invoice"){const inv=t==="invoice",lg=g("sg_rl").value==="en"?"en":"fr",cu=g("sg_cu").value,v=i=>g(i).value.trim(),N=rcN(),k=inv?0:Math.min(N,+g("sg_in").value||1),arr=[1,2,3].slice(0,N).map(i=>sgPn(v("sg_a"+i))),pd=v("sg_pd"),rcv=inv?0:arr[k-1],prev=inv?0:arr.slice(0,k-1).reduce((t,x)=>t+x,0),fee=Math.round(arr.reduce((t,x)=>t+x,0)*100)/100,dl=lg==="en"?"en-GB":"fr-FR";
     amt=sgMoney(inv?fee:rcv,cu,lg);title=inv?SGRC[lg].invTitle0:SGRC[lg].title0;
-    const rt=cu==="EUR"?(sgPn(v("sg_rt"))||SGRATE.v):0,rts=cu==="EUR"?"1 EUR = "+(Math.round(rt*100)/100).toFixed(2).replace(".",lg==="en"?".":",")+" DA"+(Math.abs(rt-SGRATE.v)<0.001?" - "+(lg==="en"?"official rate":"taux officiel")+" (exchangedz.com, "+SGRATE.d+")":""):"";
+    const rt=cu==="EUR"?(sgPn(v("sg_rt"))||SGRATE.v):0,rts=cu==="EUR"?"1 EUR = "+(Math.round(rt*100)/100).toFixed(2).replace(".",lg==="en"?".":",")+" DA":"";
     rc={inv,rateTxt:rts,lang:lg,cu,email:v("sg_em"),phone:v("sg_ph"),invRef:v("sg_iv"),tx:v("sg_tx"),method:v("sg_pm"),pdate:pd?sgDate(new Date(pd+"T12:00:00").getTime(),dl):sgDate(ms,dl),
      recv:amt,N,k,pack:SGRC[lg].packs[N-1],fee:sgMoney(fee,cu,lg),bal:sgMoney(Math.max(0,fee-prev-rcv),cu,lg),
      sched:arr.map((x,i)=>{const st=i+1<k?"paid":i+1===k?"now":"next";return{n:i+1,amt:sgMoney(x,cu,lg),st,ref:st==="next"?"":v("sg_r"+(i+1))||"-",date:inv?(v("sg_d"+(i+1))||SGRC[lg].ms[i]):st==="now"?(pd?pd.split("-").reverse().join("/"):sgDate(ms,"fr-FR",1)):st==="paid"?"-":""}}),words:lg==="fr"?sgWords((Math.round((inv?fee:rcv)*100)/100)+(cu==="EUR"?" EUR":" DA")):""}}
