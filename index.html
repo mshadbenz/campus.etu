@@ -1611,7 +1611,7 @@ function sgRcDraw(o,p,c){const {rgb}=PDFLib,{F,FB,W,H,M,CW,GRAY,BOX,T,dTxt,url}=
  const box=(rows)=>{const R=rows.filter(r=>r[1]),h=R.length*15+14;p.drawRectangle({x:M,y:y-h,width:CW,height:h,borderColor:rgb(.7,.74,.78),borderWidth:.8});
   R.forEach(([k,v],i)=>{const yy=y-7-i*15;p.drawText(T(k+":"),{x:M+12,y:yy-9,size:9.5,font:F,color:INK});const t=T(v);p.drawText(t,{x:M+190,y:yy-9,size:c.fit(FB,t,9.5,CW-205),font:FB,color:NV})});y-=h+12};
  sec(rc.inv?L.billed:L.from);box([[L.name,o.holder],[L.email,rc.email],[L.phone,rc.phone]]);
- sec(L.det);box(rc.inv?[[L.pack,rc.pack],[L.meth,rc.method],[L.cur,L.cuN[rc.cu]],[L.rate,rc.rateTxt]]:[[L.pack,rc.pack],[L.inv,rc.invRef],[L.meth,rc.method],[L.cur,L.cuN[rc.cu]],[L.rate,rc.rateTxt],[L.tx,rc.tx],[L.pd,rc.pdate]]);
+ sec(L.det);box(rc.inv?[[L.pack,rc.pack],[L.meth,rc.method],[L.cur,L.cuN[rc.cu]]]:[[L.pack,rc.pack],[L.inv,rc.invRef],[L.meth,rc.method],[L.cur,L.cuN[rc.cu]],[L.tx,rc.tx],[L.pd,rc.pdate]]);
  sec(L.sum);
  const cur=rc.cu==="EUR"?"EUR":"DA";
  const XR=M+112,XD=rc.inv?M+112:M+250,XS=rc.inv?M+345:M+330;
