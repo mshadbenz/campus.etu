@@ -1612,7 +1612,6 @@ function sgRcDraw(o,p,c){const {rgb}=PDFLib,{F,FB,W,H,M,CW,GRAY,BOX,T,dTxt,url}=
  sec(L.from);box([[L.name,o.holder],[L.email,rc.email],[L.phone,rc.phone]]);
  sec(L.det);box([[L.inv,rc.inv],[L.meth,rc.method],[L.cur,L.cuN[rc.cu]],[L.tx,rc.tx],[L.pd,rc.pdate]]);
  sec(L.sum);
- if(rc.fee){const paid=rc.balN<=0,bt=T(rc.lang==='en'?(paid?'PAID IN FULL':'PARTIAL PAYMENT'):(paid?'PAY\u00c9 INT\u00c9GRALEMENT':'PAIEMENT PARTIEL')),bw=FB.widthOfTextAtSize(bt,8)+18,bc=paid?rgb(.1,.55,.3):TEAL;p.drawRectangle({x:W-M-bw,y:y+13,width:bw,height:15,borderColor:bc,borderWidth:1,borderRadius:7});p.drawText(bt,{x:W-M-bw+9,y:y+18,size:8,font:FB,color:bc})}
  const cur=rc.cu==="EUR"?"EUR":"DA";p.drawRectangle({x:M,y:y-18,width:CW,height:18,color:TEAL});
  p.drawText(T(L.desc),{x:M+8,y:y-13,size:9.5,font:FB,color:rgb(1,1,1)});const hh=T(L.amt+" ("+cur+")");p.drawText(hh,{x:W-M-8-FB.widthOfTextAtSize(hh,9.5),y:y-13,size:9.5,font:FB,color:rgb(1,1,1)});y-=18;
  const rows=rc.fee?[[L.fee,rc.fee,0],[L.prev,rc.prev,0],[L.recv,rc.recv,1],[L.bal,rc.bal,0]]:[[L.recv,rc.recv,1]];
