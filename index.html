@@ -1633,7 +1633,7 @@ const SGIN='display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px
 function sgOpen(s){
  if(!SGON()){toast(q("Available on the live site.",LANG));return}
  if(document.getElementById("sgm"))return;
- const me=LS.get("ce_sgsigner")||{n:"Mohammed DJALTI",r:"Responsable"};
+ const me=LS.get("ce_sgsigner")||{n:"Mohammed Djalti-Benziane",r:"Fondateur et PDG de Campus Étudiant"};
  const ov=document.createElement("div");ov.className="mback";ov.id="sgm";
  const lb=(t,inner,id)=>`<label style="display:block;margin-top:12px;font-weight:600;font-size:.92rem;text-align:start;word-spacing:normal"${id?` id="${id}"`:""}>${q(t,LANG)}${inner}</label>`;
  ov.innerHTML=`<div class="mdlg" role="dialog" aria-modal="true" aria-labelledby="sgt" style="font-family:'Outfit',system-ui,sans-serif;font-size:15px;line-height:1.5;padding:22px;max-height:92vh;overflow:auto;text-align:start;text-justify:auto;word-spacing:normal;letter-spacing:normal;font-weight:400"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="sgt" style="margin:0;font-size:1.3rem;line-height:1.25;text-align:start;word-spacing:normal">${q("Create a signed document",LANG)}</h2><button type="button" class="btn s" data-x aria-label="${q("Cancel",LANG)}">×</button></div>
