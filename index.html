@@ -1115,10 +1115,7 @@ function openCrop(im,done){const C=300,D=260,prev=document.activeElement,m=docum
  const cv=m.querySelector("#cc"),cx=cv.getContext("2d"),sc=()=>D/Math.min(im.width,im.height)*z;
  const clamp=()=>{const mx=Math.max(0,(im.width*sc()-D)/2),my=Math.max(0,(im.height*sc()-D)/2);ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy))};
  const draw=()=>{clamp();const w=im.width*sc(),h=im.height*sc();cx.fillStyle="#000";cx.fillRect(0,0,C,C);cx.drawImage(im,C/2+ox-w/2,C/2+oy-h/2,w,h);cx.fillStyle="rgba(0,0,0,.55)";cx.beginPath();cx.rect(0,0,C,C);cx.arc(C/2,C/2,D/2,0,Math.PI*2);cx.fill("evenodd");cx.strokeStyle="#fff";cx.lineWidth=2;cx.beginPath();cx.arc(C/2,C/2,D/2,0,Math.PI*2);cx.stroke()};
- cv.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,ox,oy};cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"});
- cv.addEventListener("pointermove",e=>{if(!drag)return;const k=C/cv.getBoundingClientRect().width;ox=drag.ox+(e.clientX-drag.x)*k;oy=drag.oy+(e.clientY-drag.y)*k;draw()});
  const end=()=>{drag=null;cv.style.cursor="grab"};cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
- cv.addEventListener("keydown",e=>{const d={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(d){e.preventDefault();ox+=d[0];oy+=d[1];draw()}});
  m.querySelector("#cz").addEventListener("input",e=>{z=+e.target.value;draw()});
  const close=()=>{m.remove();document.body.style.overflow="";document.removeEventListener("keydown",esc);prev&&prev.focus&&prev.focus()},esc=e=>{if(e.key==="Escape")close()};
  m.querySelector("[data-cx]").addEventListener("click",close);
@@ -1518,53 +1515,32 @@ function sgWrap(font,text,size,w){const out=[];sgTxt(font,text).split("\n").forE
 function sgQR(page,url,x,y,size){const {rgb}=PDFLib,qr=qrcode(0,"M");qr.addData(url);qr.make();const n=qr.getModuleCount(),c=size/(n+2);
  page.drawRectangle({x,y,width:size,height:size,color:rgb(1,1,1)});
  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(qr.isDark(r,k))page.drawRectangle({x:x+(k+1)*c,y:y+size-(r+2)*c,width:c+0.2,height:c+0.2,color:rgb(0.03,0.08,0.2)})}
-function sgSeal(page,cx,cy,r,FB,F,dateTxt){const {rgb}=PDFLib,c=rgb(0.04,0.58,0.72);
- page.drawCircle({x:cx,y:cy,size:r,borderColor:c,borderWidth:2.2});page.drawCircle({x:cx,y:cy,size:r-5,borderColor:c,borderWidth:.8});
- [["CAMPUS",FB,12,10],["\u00c9TUDIANT",FB,12,-3],["SIGN\u00c9",F,5.5,-15],["\u00c9LECTRONIQUEMENT",F,5.5,-22]].forEach(([t,f,s,dy])=>page.drawText(t,{x:cx-f.widthOfTextAtSize(t,s)/2,y:cy+dy,size:s,font:f,color:c}))}
-/* builds the signed PDF; returns Uint8Array */
 async function sgBuild(o){
- const {PDFDocument,StandardFonts,rgb}=PDFLib;SGBAD.n=0;
- const pdf=o.src?await PDFDocument.load(o.src,{ignoreEncryption:true,updateMetadata:false}):await PDFDocument.create();
- const F=await pdf.embedFont(StandardFonts.Helvetica),FB=await pdf.embedFont(StandardFonts.HelveticaBold),FI=await pdf.embedFont(StandardFonts.HelveticaOblique);
- const logo=await pdf.embedPng(LOGOW),sig=o.sig?await pdf.embedPng(o.sig):null;
- const NAVY=rgb(0.043,0.122,0.267),GRAY=rgb(0.32,0.41,0.49),LINE=rgb(0.83,0.91,0.94),W=595.28,H=841.89,M=48,CW=W-2*M;
- const dTxt=sgDate(o.ms,"fr-FR"),url=SGURL+"?c="+o.code,T=t=>sgTxt(F,t);
- const origPages=pdf.getPageCount();
+ const {PDFDocument,StandardFonts,rgb,degrees}=PDFLib;SGBAD.n=0;
+ const pdf=await PDFDocument.create();
+ const F=await pdf.embedFont(StandardFonts.Helvetica),FB=await pdf.embedFont(StandardFonts.HelveticaBold);
+ const logo=await pdf.embedPng(LOGOW);
+ const NAVY=rgb(0.043,0.122,0.267),GRAY=rgb(0.32,0.41,0.49),LINE=rgb(0.83,0.91,0.94),RED=rgb(0.75,0.1,0.1),W=595.28,H=841.89,M=52,CW=W-2*M,FOOT=96;
+ const dTxt=sgDate(o.ms,"fr-FR"),d2=n=>String(n).padStart(2,"0"),dd=new Date(o.ms),stamp=d2(dd.getDate())+"/"+d2(dd.getMonth()+1)+"/"+dd.getFullYear()+" "+d2(dd.getHours())+":"+d2(dd.getMinutes());
+ const url=SGURL+"?c="+o.code,T=t=>sgTxt(F,t);
+ const fit=(font,t,size,max)=>{const w=font.widthOfTextAtSize(t,size);return w>max?size*max/w:size};
  const band=(p,big)=>{p.drawRectangle({x:0,y:H-(big?92:34),width:W,height:big?92:34,color:NAVY});
   if(big){const lw=150,lh=lw*logo.height/logo.width;p.drawImage(logo,{x:M-4,y:H-46-lh/2,width:lw,height:lh});
    p.drawText("DOCUMENT OFFICIEL",{x:W-M-FB.widthOfTextAtSize("DOCUMENT OFFICIEL",8),y:H-34,size:8,font:FB,color:rgb(0.62,0.86,0.93)});
    const n=T(o.no);p.drawText(n,{x:W-M-FB.widthOfTextAtSize(n,12),y:H-52,size:12,font:FB,color:rgb(1,1,1)})}
   else{const n=T(o.no+" - "+o.title);p.drawText(n.slice(0,90),{x:M,y:H-22,size:9,font:FB,color:rgb(1,1,1)})}};
- const block=(p,y0)=>{
-  p.drawLine({start:{x:M,y:y0+158},end:{x:W-M,y:y0+158},thickness:.8,color:LINE});
-  p.drawText(T("Signé électroniquement par"),{x:M,y:y0+142,size:8,font:F,color:GRAY});
-  if(sig){const sw=Math.min(150,60*sig.width/sig.height),sh=sw*sig.height/sig.width;p.drawImage(sig,{x:M,y:y0+84,width:sw,height:sh})}
-  else p.drawText(T(o.signer),{x:M,y:y0+100,size:Math.min(17,17*190/Math.max(190,FI.widthOfTextAtSize(T(o.signer),17))),font:FI,color:NAVY});
-  p.drawText(T(o.signer),{x:M,y:y0+66,size:11,font:FB,color:NAVY});
-  p.drawText(T(o.role),{x:M,y:y0+52,size:9,font:F,color:GRAY});
-  p.drawText(T("Le "+dTxt),{x:M,y:y0+38,size:9,font:F,color:GRAY});
-  sgSeal(p,W/2+30,y0+84,46,FB,F,T(dTxt));
-  p.drawText(T("Vérifier l’authenticité"),{x:W-M-108,y:y0+142,size:8,font:F,color:GRAY});
-  sgQR(p,url,W-M-108,y0+30,108);
-  p.drawText(T("Code "+o.code),{x:W-M-108,y:y0+18,size:9,font:FB,color:NAVY});
-  p.drawText("campus-etu.com/verify",{x:W-M-108,y:y0+7,size:8,font:F,color:GRAY})};
- const addPage=()=>{const p=pdf.addPage([W,H]);return p};
+ const addPage=()=>pdf.addPage([W,H]);
  let page,y;
- const rowsTable=(rows)=>{rows.forEach(([k,v])=>{const ls=sgWrap(F,v,10.5,CW-170);const h=Math.max(1,ls.length)*14+10;ens(h);
+ function ens(h){if(y-h<FOOT+16){page=addPage();band(page,false);y=H-34-34}}
+ const rowsTable=rows=>{rows.forEach(([k,v])=>{const ls=sgWrap(F,v,10.5,CW-170),h=Math.max(1,ls.length)*14+10;ens(h);
    page.drawText(T(k),{x:M,y:y-13,size:9.5,font:F,color:GRAY});ls.forEach((l,i)=>page.drawText(l,{x:M+170,y:y-13-i*14,size:10.5,font:FB,color:NAVY}));
    y-=h;page.drawLine({start:{x:M,y:y+2},end:{x:W-M,y:y+2},thickness:.5,color:LINE})})};
- function ens(h){if(y-h<62){page=addPage();band(page,false);y=H-34-34}}
- const head=()=>{page=addPage();band(page,true);y=H-92-36};
  if(o.src){
-  head();
-  const t1=sgWrap(FB,"Certificat de signature électronique",20,CW);t1.forEach(l=>{page.drawText(l,{x:M,y:y-14,size:20,font:FB,color:NAVY});y-=26});y-=6;
-  page.drawText(T("N° "+o.no+" - Délivré le "+dTxt),{x:M,y:y-4,size:10,font:F,color:GRAY});y-=30;
-  rowsTable([["Document",o.title],["Fichier d’origine",o.srcName||"-"],["Nombre de pages d’origine",String(origPages)],["Titulaire",o.holder+(o.sid?" ("+o.sid+")":"")],["Numéro",o.no],["Date de signature",dTxt]]);
-  y-=16;sgWrap(F,"Ce document a été signé électroniquement par Campus Étudiant. Son authenticité peut être vérifiée en scannant le QR code ci-dessous ou sur campus-etu.com/verify avec le code indiqué. Toute modification du fichier après la signature empêche la correspondance avec l’original délivré.",10.5,CW).forEach(l=>{page.drawText(l,{x:M,y:y-12,size:10.5,font:F,color:NAVY});y-=15});
-  if(y<62+190){page=addPage();band(page,false);y=H-34-40}
-  block(page,Math.max(70,y-190))
+  const srcDoc=await PDFDocument.load(o.src,{ignoreEncryption:true}),emb=await pdf.embedPages(srcDoc.getPages());
+  emb.forEach((e,i)=>{const sp=srcDoc.getPage(i),sz=sp.getSize(),w=sz.width,h=sz.height,k=Math.min((w-40)/w,(h-FOOT-10)/h),p=pdf.addPage([w,h]);
+   p.drawPage(e,{x:26+((w-26)-w*k)/2,y:FOOT+((h-FOOT)-h*k)/2,xScale:k,yScale:k})})
  }else{
-  head();
+  page=addPage();band(page,true);y=H-92-36;
   sgWrap(FB,o.title,20,CW).forEach(l=>{page.drawText(l,{x:M,y:y-14,size:20,font:FB,color:NAVY});y-=26});y-=4;
   page.drawText(T("N° "+o.no+" - Délivré le "+dTxt),{x:M,y:y-4,size:10,font:F,color:GRAY});y-=24;
   const hl=[T("Étudiant : "+o.holder),T("Identifiant : "+(o.sid||"-")+(o.country?"   -   Destination : "+o.country:""))];
@@ -1572,14 +1548,21 @@ async function sgBuild(o){
   page.drawText(hl[0],{x:M+14,y:y-19,size:11,font:FB,color:NAVY});page.drawText(hl[1],{x:M+14,y:y-35,size:9.5,font:F,color:GRAY});y-=66;
   String(o.body||"").split("\n").forEach(raw=>{
    if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),11.5,CW);ens(ls.length*16+14);y-=10;ls.forEach(l=>{page.drawText(l,{x:M,y:y-12,size:11.5,font:FB,color:NAVY});y-=16});return}
-   const ls=sgWrap(F,raw,10.5,CW);if(!raw.trim()){y-=7;return}
-   ls.forEach(l=>{ens(15);page.drawText(l,{x:M,y:y-12,size:10.5,font:F,color:rgb(0.07,0.15,0.29)});y-=15})});
+   if(!raw.trim()){y-=7;return}
+   sgWrap(F,raw,10.5,CW).forEach(l=>{ens(15);page.drawText(l,{x:M,y:y-12,size:10.5,font:F,color:rgb(0.07,0.15,0.29)});y-=15})});
   if(o.rows&&o.rows.length){y-=8;rowsTable(o.rows)}
-  if(y<62+190){page=addPage();band(page,false);y=H-34-40}
-  block(page,Math.max(70,y-190));
+  ens(96);y-=22;
+  [["Fait électroniquement le "+dTxt,F,10.5],[o.role,FB,11],[o.signer,FB,11]].forEach(([t,f,sz])=>{const tt=T(t);if(!tt.trim())return;page.drawText(tt,{x:(W-f.widthOfTextAtSize(tt,sz))/2,y:y-12,size:sz,font:f,color:NAVY});y-=18})
  }
- const n=pdf.getPageCount();
- pdf.getPages().forEach((p,i)=>{const t=T(o.no+"  -  Code "+o.code+"  -  Verifier : campus-etu.com/verify  -  Page "+(i+1)+"/"+n);p.drawText(t,{x:(W-F.widthOfTextAtSize(t,7))/2,y:14,size:7,font:F,color:i<origPages&&o.src?rgb(.45,.45,.45):GRAY})});
+ const n=pdf.getPageCount(),sig=T(o.signer).toUpperCase();
+ pdf.getPages().forEach((p,i)=>{const {width:w,height:h}=p.getSize(),qx=26;
+  const side=T("DOCUMENT SIGNÉ ÉLECTRONIQUEMENT, ne remplace pas le document original | CSV : "+o.code+" | Vous pouvez vérifier l’intégrité de ce document à l’adresse suivante : "+url);
+  const ss=fit(F,side,6.5,Math.min(h-60,560));p.drawText(side,{x:15,y:30,size:ss,font:F,color:RED,rotate:degrees(90)});
+  p.drawLine({start:{x:qx,y:FOOT-8},end:{x:w-26,y:FOOT-8},thickness:.7,color:rgb(.2,.2,.2)});
+  sgQR(p,url,qx,14,66);
+  const tx=qx+78,aw=w-26-tx,L=[["CSV : "+o.code+"   |   N° "+o.no,FB],["ADRESSE DE VÉRIFICATION : "+url,FB],["SIGNATAIRE(1) : "+sig+" | DATE : "+stamp+" | Signature électronique",FB]];
+  L.forEach(([t,f],k)=>{const tt=T(t);p.drawText(tt,{x:tx,y:FOOT-26-k*13,size:fit(f,tt,8,aw),font:f,color:rgb(.07,.1,.18)})});
+  const pg="Page "+(i+1)+"/"+n;p.drawText(pg,{x:w-26-F.widthOfTextAtSize(pg,7),y:20,size:7,font:F,color:GRAY})});
  pdf.setTitle(o.title);pdf.setAuthor("Campus Étudiant");pdf.setSubject(o.no);pdf.setCreator("Campus Étudiant");pdf.setProducer("Campus Étudiant e-signature");pdf.setCreationDate(new Date(o.ms));pdf.setModificationDate(new Date(o.ms));
  return await pdf.save()}
 /* default texts (French) */
@@ -1592,7 +1575,7 @@ const SGIN='display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px
 function sgOpen(s){
  if(!SGON()){toast(q("Available on the live site.",LANG));return}
  if(document.getElementById("sgm"))return;
- const me=LS.get("ce_sgsigner")||{n:"Mohammed Djalti-Benziane",r:"Fondateur & PDG"},sigSaved=LS.get("ce_sgsig")||"";
+ const me=LS.get("ce_sgsigner")||{n:"Mohammed Djalti-Benziane",r:"Fondateur & PDG"};
  const ov=document.createElement("div");ov.className="mback";ov.id="sgm";
  const lb=(t,inner,id)=>`<label style="display:block;margin-top:12px;font-weight:600;font-size:.92rem;text-align:start;word-spacing:normal"${id?` id="${id}"`:""}>${q(t,LANG)}${inner}</label>`;
  ov.innerHTML=`<div class="mdlg" role="dialog" aria-modal="true" aria-labelledby="sgt" style="font-family:'Outfit',system-ui,sans-serif;font-size:15px;line-height:1.5;padding:22px;max-height:92vh;overflow:auto;text-align:start;text-justify:auto;word-spacing:normal;letter-spacing:normal;font-weight:400"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="sgt" style="margin:0;font-size:1.3rem;line-height:1.25;text-align:start;word-spacing:normal">${q("Create a signed document",LANG)}</h2><button type="button" class="btn s" data-x aria-label="${q("Cancel",LANG)}">×</button></div>
@@ -1603,22 +1586,12 @@ function sgOpen(s){
  <div id="sg_rw" hidden>${lb("Amount",`<input id="sg_am" maxlength="40" placeholder="58 000 DA" style="${SGIN}">`)}${lb("Payment for",`<input id="sg_pf" maxlength="120" style="${SGIN}">`)}${lb("Payment method",`<input id="sg_pm" maxlength="60" placeholder="Virement / Espèces / CCP" style="${SGIN}">`)}${lb("Payment date",`<input id="sg_pd" type="date" style="${SGIN}">`)}</div>
  <div id="sg_bw">${lb("Document text (French)",`<textarea id="sg_b" rows="9" style="${SGIN};resize:vertical"></textarea>`)}<p class="mu" style="margin:4px 0 0;font-size:.82rem">${q("Lines starting with ## are headings. Complete the [brackets] before signing.",LANG)}</p></div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lb("Signed by",`<input id="sg_sn" maxlength="80" value="${esc(me.n)}" style="${SGIN}">`)}${lb("Role",`<input id="sg_sr" maxlength="80" value="${esc(me.r)}" style="${SGIN}">`)}</div>
- ${lb("Your signature",`<canvas id="sg_c" width="360" height="120" style="display:block;width:100%;max-width:360px;height:auto;aspect-ratio:3/1;margin-top:4px;border:1px dashed #9CC9D8;border-radius:10px;background:#fff;touch-action:none;cursor:crosshair"></canvas>`)}
- <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button type="button" class="btn s" id="sg_cl">${q("Clear",LANG)}</button><span class="mu" style="font-size:.82rem">${q("Draw with the mouse or your finger. It is remembered on this device.",LANG)}</span></div>
  <p id="sg_w" class="mu" role="alert" style="margin:12px 0 0;color:#B5352D"></p>
  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button type="button" class="btn s" data-x>${q("Cancel",LANG)}</button><button type="button" class="btn p" id="sg_go">${q("Sign and issue",LANG)}</button></div></div>`;
  document.body.appendChild(ov);
  const g=id=>ov.querySelector("#"+id),close=()=>{ov.remove()};
  ov.addEventListener("click",e=>{if(e.target===ov||e.target.closest("[data-x]"))close()});
  ov.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
- const cv=g("sg_c"),cx=cv.getContext("2d");let ink=false,drawing=false,last=null;
- cx.lineWidth=2.6;cx.lineCap="round";cx.lineJoin="round";cx.strokeStyle="#0B1F44";
- if(sigSaved){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0,cv.width,cv.height);ink=true};im.src=sigSaved}
- const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
- cv.addEventListener("pointerdown",e=>{drawing=true;last=pt(e);cv.setPointerCapture(e.pointerId);cx.beginPath();cx.arc(last.x,last.y,1.2,0,7);cx.fillStyle="#0B1F44";cx.fill();ink=true;e.preventDefault()});
- cv.addEventListener("pointermove",e=>{if(!drawing)return;const p=pt(e);cx.beginPath();cx.moveTo(last.x,last.y);cx.lineTo(p.x,p.y);cx.stroke();last=p;e.preventDefault()});
- ["pointerup","pointercancel"].forEach(k=>cv.addEventListener(k,()=>{drawing=false}));
- g("sg_cl").onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);ink=false;LS.set("ce_sgsig","")};
  g("sg_pd").value=new Date().toISOString().slice(0,10);
  const ty=g("sg_t"),fill=()=>{const t=ty.value,tp=sgTpl(t,s);g("sg_ti").value=tp.title;g("sg_b").value=tp.body;g("sg_fw").hidden=t!=="other";g("sg_rw").hidden=t!=="receipt";g("sg_bw").hidden=t==="other";g("sg_w").textContent="";g("sg_pf").value=t==="receipt"?"Honoraires de service - "+(s.country||""):""};
  ty.onchange=()=>{ov.dataset.warn="";fill()};fill();
@@ -1633,12 +1606,12 @@ function sgOpen(s){
   busy=true;btn.disabled=true;btn.textContent=q("Signing…",LANG);
   try{
    await sgLibs();const db=await getDB();
-   const sn=g("sg_sn").value.trim()||"Campus Étudiant",sr=g("sg_sr").value.trim(),sigUrl=ink?cv.toDataURL("image/png"):null;
-   LS.set("ce_sgsigner",{n:sn,r:sr});if(ink)LS.set("ce_sgsig",sigUrl);
+   const sn=g("sg_sn").value.trim()||"Campus Étudiant",sr=g("sg_sr").value.trim();
+   LS.set("ce_sgsigner",{n:sn,r:sr});
    const code=sgCode(),no=await sgNumber(db,t),ms=Date.now();
    let rows=null,amt="";
    if(t==="receipt"){amt=g("sg_am").value.trim();const pd=g("sg_pd").value;rows=[["Montant",amt],["Objet du paiement",g("sg_pf").value.trim()||"-"],["Mode de paiement",g("sg_pm").value.trim()||"-"],["Date du paiement",pd?sgDate(new Date(pd+"T12:00:00").getTime(),"fr-FR"):sgDate(ms,"fr-FR")]]}
-   const bytes=await sgBuild({src:t==="other"?new Uint8Array(await file.arrayBuffer()):null,srcName:file&&file.name,title,body,rows,no,code,ms,holder:s.name||"",sid:s.uid||"",country:s.country||"",signer:sn,role:sr,sig:sigUrl});
+   const bytes=await sgBuild({src:t==="other"?new Uint8Array(await file.arrayBuffer()):null,srcName:file&&file.name,title,body,rows,no,code,ms,holder:s.name||"",sid:s.uid||"",country:s.country||"",signer:sn,role:sr});
    const hash=await sgHex(bytes),b64=sgB64(bytes),CH=600000,n=Math.ceil(b64.length/CH);
    const b=db.batch();
    for(let i=0;i<n;i++)b.set(db.doc("students/"+s.fid+"/signedfiles/"+code+"_"+i),{code,i,n,d:b64.slice(i*CH,(i+1)*CH),at:ms});
