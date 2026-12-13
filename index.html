@@ -1601,20 +1601,22 @@ const SGRC={en:{title0:"Receipt",title:"RECEIPT",no:"Receipt No.",date:"Date Iss
  fr:{title0:"Reçu de paiement",title:"REÇU DE PAIEMENT",no:"Reçu N°",date:"Date d’émission",from:"REÇU DE",name:"Nom complet du client",email:"E-mail",phone:"Téléphone",det:"DÉTAILS DU PAIEMENT",inv:"Référence de facture",meth:"Mode de paiement",cur:"Devise du paiement",tx:"Référence de transaction",pd:"Date du paiement",sum:"RÉCAPITULATIF DU PAIEMENT",desc:"Description",amt:"Montant",fee:"Total des honoraires",prev:"Montant déjà payé",recv:"Montant reçu",bal:"Solde restant",rem:"REMARQUES",r1:"Ce reçu confirme que Campus Étudiant a bien reçu le paiement indiqué ci-dessus pour les services de conseil éducatif demandés par le client.",r2:"Ce reçu fait foi de paiement et doit être conservé dans les dossiers du client.",ag:"L’agence",agd:"Agence de conseil éducatif",rep:"Représentant autorisé",pos:"Fonction",sig:"Signature électronique",dt:"Date",words:"Montant en lettres",cuN:{DA:"Dinars algériens (DA)",EUR:"Euro (EUR)"},locale:"fr-FR"}};
 const sgPn=x=>{let r=String(x||"").replace(/[^\d.,]/g,"");if(!r)return 0;const v=/[.,]\d{1,2}$/.test(r)?parseFloat(r.replace(",",".").replace(/[.,](?=.*[.,])/g,"")):parseInt(r.replace(/[.,]/g,""),10);return isFinite(v)?v:0};
 const sgMoney=(v,cu,lg)=>{const dec=Math.round(v*100)%100!==0,t=(dec?v.toFixed(2):String(Math.round(v))).replace(/\B(?=(\d{3})+(?!\d))/g,lg==="en"?",":" ");return t+" "+(cu==="EUR"?"EUR":"DA")};
-function sgRcDraw(o,p,c){const {rgb}=PDFLib,{F,FB,W,H,M,CW,GRAY,BOX,T,dTxt,url}=c,rc=o.rc,L=SGRC[rc.lang],INK=rgb(.1,.1,.1),NV=rgb(.06,.06,.06),dl=sgDate(o.ms,rc.lang==="en"?"en-GB":"fr-FR");
+function sgRcDraw(o,p,c){const {rgb}=PDFLib,{F,FB,W,H,M,CW,GRAY,BOX,T,dTxt,url}=c,rc=o.rc,L=SGRC[rc.lang],INK=rgb(.1,.1,.1),NV=rgb(.06,.06,.06),TEAL=rgb(.16,.58,.72),TL=rgb(.9,.96,.98),dl=sgDate(o.ms,rc.lang==="en"?"en-GB":"fr-FR");
  let y=H-132;
  const ttl=T(L.title),tsz=12,tw=FB.widthOfTextAtSize(ttl,tsz),tx0=(W-tw)/2;p.drawText(ttl,{x:tx0,y,size:tsz,font:FB,color:NV});p.drawLine({start:{x:tx0,y:y-2},end:{x:tx0+tw,y:y-2},thickness:.8,color:NV});y-=26;
  const lv=(k,v,right)=>{const a=T(k+": "),b=T(v),wa=F.widthOfTextAtSize(a,9.5),wb=FB.widthOfTextAtSize(b,9.5),x0=right?W-M-wa-wb:M;p.drawText(a,{x:x0,y:y-9,size:9.5,font:F,color:INK});p.drawText(b,{x:x0+wa,y:y-9,size:9.5,font:FB,color:NV})};
  lv(L.no,o.no,false);lv(L.date,dl,true);y-=24;
- const sec=t=>{p.drawText(T(t),{x:M,y:y-9,size:9.5,font:FB,color:GRAY});p.drawLine({start:{x:M,y:y-14},end:{x:W-M,y:y-14},thickness:.9,color:NV});y-=24};
- const kv=(k,v)=>{if(!v)return;p.drawText(T(k+":"),{x:M,y:y-9,size:9.5,font:F,color:INK});const t=T(v);p.drawText(t,{x:M+175,y:y-9,size:c.fit(FB,t,9.5,CW-175),font:FB,color:NV});y-=15};
- sec(L.from);kv(L.name,o.holder);kv(L.email,rc.email);kv(L.phone,rc.phone);y-=6;
- sec(L.det);kv(L.inv,rc.inv);kv(L.meth,rc.method);kv(L.cur,L.cuN[rc.cu]);kv(L.tx,rc.tx);kv(L.pd,rc.pdate);y-=6;
+ const sec=t=>{p.drawText(T(t),{x:M,y:y-9,size:10,font:FB,color:TEAL});p.drawLine({start:{x:M,y:y-14},end:{x:W-M,y:y-14},thickness:.9,color:NV});y-=24};
+ const box=(rows)=>{const R=rows.filter(r=>r[1]),h=R.length*15+14;p.drawRectangle({x:M,y:y-h,width:CW,height:h,borderColor:rgb(.7,.74,.78),borderWidth:.8});
+  R.forEach(([k,v],i)=>{const yy=y-7-i*15;p.drawText(T(k+":"),{x:M+12,y:yy-9,size:9.5,font:F,color:INK});const t=T(v);p.drawText(t,{x:M+190,y:yy-9,size:c.fit(FB,t,9.5,CW-205),font:FB,color:NV})});y-=h+12};
+ sec(L.from);box([[L.name,o.holder],[L.email,rc.email],[L.phone,rc.phone]]);
+ sec(L.det);box([[L.inv,rc.inv],[L.meth,rc.method],[L.cur,L.cuN[rc.cu]],[L.tx,rc.tx],[L.pd,rc.pdate]]);
  sec(L.sum);
- const cur=rc.cu==="EUR"?"EUR":"DA";p.drawRectangle({x:M,y:y-18,width:CW,height:18,color:rgb(.15,.15,.15)});
+ if(rc.fee){const paid=rc.balN<=0,bt=T(rc.lang==='en'?(paid?'PAID IN FULL':'PARTIAL PAYMENT'):(paid?'PAY\u00c9 INT\u00c9GRALEMENT':'PAIEMENT PARTIEL')),bw=FB.widthOfTextAtSize(bt,8)+18,bc=paid?rgb(.1,.55,.3):TEAL;p.drawRectangle({x:W-M-bw,y:y+13,width:bw,height:15,borderColor:bc,borderWidth:1,borderRadius:7});p.drawText(bt,{x:W-M-bw+9,y:y+18,size:8,font:FB,color:bc})}
+ const cur=rc.cu==="EUR"?"EUR":"DA";p.drawRectangle({x:M,y:y-18,width:CW,height:18,color:TEAL});
  p.drawText(T(L.desc),{x:M+8,y:y-13,size:9.5,font:FB,color:rgb(1,1,1)});const hh=T(L.amt+" ("+cur+")");p.drawText(hh,{x:W-M-8-FB.widthOfTextAtSize(hh,9.5),y:y-13,size:9.5,font:FB,color:rgb(1,1,1)});y-=18;
  const rows=rc.fee?[[L.fee,rc.fee,0],[L.prev,rc.prev,0],[L.recv,rc.recv,1],[L.bal,rc.bal,0]]:[[L.recv,rc.recv,1]];
- rows.forEach(([k,v,b])=>{const f=b?FB:F;p.drawText(T(k),{x:M+8,y:y-13,size:9.5,font:f,color:NV});const t=T(v);p.drawText(t,{x:W-M-8-f.widthOfTextAtSize(t,9.5),y:y-13,size:9.5,font:f,color:NV});y-=19;p.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.5,color:rgb(.75,.75,.75)})});
+ rows.forEach(([k,v,b])=>{const f=b?FB:F;if(b)p.drawRectangle({x:M,y:y-19,width:CW,height:19,color:TL});p.drawText(T(k),{x:M+8,y:y-13,size:9.5,font:f,color:NV});const t=T(v);p.drawText(t,{x:W-M-8-f.widthOfTextAtSize(t,9.5),y:y-13,size:9.5,font:f,color:NV});y-=19;p.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.5,color:rgb(.75,.75,.75)})});
  if(rc.words){const t=T(L.words+" : "+rc.words);p.drawText(t,{x:M+8,y:y-12,size:c.fit(F,t,8,CW-16),font:F,color:INK});y-=16}
  y-=8;sec(L.rem);
  [L.r1,L.r2].forEach(t=>{sgWrap(F,t,9,CW).forEach(l=>{p.drawText(l,{x:M,y:y-9,size:9,font:F,color:INK});y-=12});y-=4});
@@ -1669,7 +1671,7 @@ function sgOpen(s){
    let rc=null;if(t==="receipt"){const lg=g("sg_rl").value==="fr"?"fr":"en",cu=g("sg_cu").value,v=i=>g(i).value.trim(),rcv=sgPn(v("sg_am")),fee=v("sg_fe")?sgPn(v("sg_fe")):null,prev=sgPn(v("sg_pv")),pd=v("sg_pd");
     amt=sgMoney(rcv,cu,lg);title=SGRC[lg].title0;
     rc={lang:lg,cu,email:v("sg_em"),phone:v("sg_ph"),inv:v("sg_iv"),tx:v("sg_tx"),method:v("sg_pm"),pdate:pd?sgDate(new Date(pd+"T12:00:00").getTime(),lg==="en"?"en-GB":"fr-FR"):sgDate(ms,lg==="en"?"en-GB":"fr-FR"),
-     recv:amt,fee:fee==null?"":sgMoney(fee,cu,lg),prev:fee==null?"":sgMoney(prev,cu,lg),bal:fee==null?"":sgMoney(Math.max(0,fee-prev-rcv),cu,lg),words:lg==="fr"&&cu==="DA"?sgWords(rcv+" DA"):lg==="fr"?sgWords(rcv+" EUR"):""}}
+     recv:amt,fee:fee==null?"":sgMoney(fee,cu,lg),prev:fee==null?"":sgMoney(prev,cu,lg),bal:fee==null?"":sgMoney(Math.max(0,fee-prev-rcv),cu,lg),balN:fee==null?1:Math.max(0,fee-prev-rcv),words:lg==="fr"&&cu==="DA"?sgWords(rcv+" DA"):lg==="fr"?sgWords(rcv+" EUR"):""}}
    const bytes=await sgBuild({src:t==="other"?new Uint8Array(await file.arrayBuffer()):null,srcName:file&&file.name,title,body,rows,no,code,ms,holder:s.name||"",rc,sid:s.uid||"",country:sgFr(s.country),signer:sn,role:sr});
    const hash=await sgHex(bytes),b64=sgB64(bytes),CH=600000,n=Math.ceil(b64.length/CH);
    const b=db.batch();
