@@ -1528,7 +1528,7 @@ async function sgBuild(o){
  const band=(p,big)=>{if(!big)return;
   const lw=128,lh=lw*logo.height/logo.width;p.drawImage(logo,{x:M-6,y:H-36-lh,width:lw,height:lh});
   const bx=W-M-170,by=H-90,bw=170,bh=54;p.drawRectangle({x:bx,y:by,width:bw,height:bh,borderColor:BOX,borderWidth:.8});
-  [["CAMPUS \u00c9TUDIANT",FB],["Educational Consulting Agency",F],["+34 607 68 75 17",F],["campus.etu@gmail.com",F]].forEach(([t,f],k)=>{const sz=f===FB?8:7,tw=f.widthOfTextAtSize(t,sz);p.drawText(t,{x:bx+(bw-tw)/2,y:by+bh-13-k*11,size:sz,font:f,color:BOX})})};
+  [["CAMPUS \u00c9TUDIANT",FB],["Agence de conseil \u00e9ducatif",F],["+34 607 68 75 17",F],["campus.etu@gmail.com",F]].forEach(([t,f],k)=>{const sz=f===FB?8:7,tw=f.widthOfTextAtSize(t,sz);p.drawText(t,{x:bx+(bw-tw)/2,y:by+bh-13-k*11,size:sz,font:f,color:BOX})})};
  const addPage=()=>pdf.addPage([W,H]);
  let page,y;
  function ens(h){if(y-h<FOOT+16){page=addPage();y=H-60}}
@@ -1573,8 +1573,8 @@ async function sgBuild(o){
  }
  const n=pdf.getPageCount(),sig=T(o.signer).toUpperCase();
  pdf.getPages().forEach((p,i)=>{const {width:w,height:h}=p.getSize(),qx=26;
-  const s1=T("DOCUMENT SIGN\u00c9 \u00c9LECTRONIQUEMENT, ne remplace pas le document original | CSV : "+o.code),s2=T("V\u00e9rifiez l\u2019int\u00e9grit\u00e9 de ce document : "+url),mx=Math.min(h-FOOT-40,640);
-  p.drawText(s1,{x:12,y:FOOT+10,size:fit(F,s1,7,mx),font:F,color:RED,rotate:degrees(90)});p.drawText(s2,{x:21,y:FOOT+10,size:fit(F,s2,7,mx),font:F,color:RED,rotate:degrees(90)});
+  const s1=T("DOCUMENT SIGN\u00c9 \u00c9LECTRONIQUEMENT, ne remplace pas le document original | CSV : "+o.code+" | V\u00e9rifiez l\u2019int\u00e9grit\u00e9 de ce document : "+url),mx=Math.min(h-FOOT-40,680);
+  p.drawText(s1,{x:16,y:FOOT+10,size:fit(F,s1,7,mx),font:F,color:RED,rotate:degrees(90)});
   p.drawLine({start:{x:qx,y:FOOT-8},end:{x:w-26,y:FOOT-8},thickness:.7,color:rgb(.2,.2,.2)});
   if(o.src)sgQR(p,url,qx,14,66);
   const tx=o.src?qx+78:qx+6,aw=w-26-tx,L=[["CSV : "+o.code+"   |   N° "+o.no,FB],["ADRESSE DE VÉRIFICATION : "+url,FB],["SIGNATAIRE(1) : "+sig+" | DATE : "+stamp+" | Signature électronique",FB]];
@@ -1633,7 +1633,7 @@ const SGIN='display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px
 function sgOpen(s){
  if(!SGON()){toast(q("Available on the live site.",LANG));return}
  if(document.getElementById("sgm"))return;
- const me=LS.get("ce_sgsigner")||{n:"Mohammed DJALTI",r:"Responsible Officer"};
+ const me=LS.get("ce_sgsigner")||{n:"Mohammed DJALTI",r:"Responsable"};
  const ov=document.createElement("div");ov.className="mback";ov.id="sgm";
  const lb=(t,inner,id)=>`<label style="display:block;margin-top:12px;font-weight:600;font-size:.92rem;text-align:start;word-spacing:normal"${id?` id="${id}"`:""}>${q(t,LANG)}${inner}</label>`;
  ov.innerHTML=`<div class="mdlg" role="dialog" aria-modal="true" aria-labelledby="sgt" style="font-family:'Outfit',system-ui,sans-serif;font-size:15px;line-height:1.5;padding:22px;max-height:92vh;overflow:auto;text-align:start;text-justify:auto;word-spacing:normal;letter-spacing:normal;font-weight:400"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="sgt" style="margin:0;font-size:1.3rem;line-height:1.25;text-align:start;word-spacing:normal">${q("Create a signed document",LANG)}</h2><button type="button" class="btn s" data-x aria-label="${q("Cancel",LANG)}">×</button></div>
@@ -1641,7 +1641,7 @@ function sgOpen(s){
  ${lb("Document type",`<select id="sg_t" style="${SGIN}"><option value="agreement">${q("Service agreement",LANG)}</option><option value="receipt">${q("Payment receipt",LANG)}</option><option value="attest">${q("Attestation",LANG)}</option><option value="other">${q("Other PDF (sign an existing PDF)",LANG)}</option></select>`)}
  <div id="sg_fw" hidden>${lb("PDF file (max 4 MB)",`<input id="sg_f" type="file" accept="application/pdf,.pdf" style="${SGIN}">`)}</div>
  ${lb("Title",`<input id="sg_ti" maxlength="120" style="${SGIN}">`)}
- <div id="sg_rw" hidden><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lb("Receipt language",`<select id="sg_rl" style="${SGIN}"><option value="en">English</option><option value="fr">Français</option></select>`)}${lb("Currency",`<select id="sg_cu" style="${SGIN}"><option value="DA">DA (dinar algérien)</option><option value="EUR">EUR (euro)</option></select>`)}${lb("Client email",`<input id="sg_em" maxlength="80" style="${SGIN}">`)}${lb("Client phone",`<input id="sg_ph" maxlength="40" style="${SGIN}">`)}${lb("Invoice reference",`<input id="sg_iv" maxlength="40" placeholder="CE-INV-2026-001" style="${SGIN}">`)}${lb("Transaction reference",`<input id="sg_tx" maxlength="40" style="${SGIN}">`)}${lb("Total service fee",`<input id="sg_fe" maxlength="20" inputmode="decimal" placeholder="100000" style="${SGIN}">`)}${lb("Amount previously paid",`<input id="sg_pv" maxlength="20" inputmode="decimal" value="0" style="${SGIN}">`)}${lb("Amount received",`<input id="sg_am" maxlength="20" inputmode="decimal" placeholder="50000" style="${SGIN}">`)}${lb("Payment method",`<input id="sg_pm" maxlength="60" placeholder="Bank transfer CCP" style="${SGIN}">`)}${lb("Payment date",`<input id="sg_pd" type="date" style="${SGIN}">`)}</div></div>
+ <div id="sg_rw" hidden><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lb("Receipt language",`<select id="sg_rl" style="${SGIN}"><option value="fr">Français</option><option value="en">English</option></select>`)}${lb("Currency",`<select id="sg_cu" style="${SGIN}"><option value="DA">DA (dinar algérien)</option><option value="EUR">EUR (euro)</option></select>`)}${lb("Client email",`<input id="sg_em" maxlength="80" style="${SGIN}">`)}${lb("Client phone",`<input id="sg_ph" maxlength="40" style="${SGIN}">`)}${lb("Invoice reference",`<input id="sg_iv" maxlength="40" placeholder="CE-INV-2026-001" style="${SGIN}">`)}${lb("Transaction reference",`<input id="sg_tx" maxlength="40" style="${SGIN}">`)}${lb("Total service fee",`<input id="sg_fe" maxlength="20" inputmode="decimal" placeholder="100000" style="${SGIN}">`)}${lb("Amount previously paid",`<input id="sg_pv" maxlength="20" inputmode="decimal" value="0" style="${SGIN}">`)}${lb("Amount received",`<input id="sg_am" maxlength="20" inputmode="decimal" placeholder="50000" style="${SGIN}">`)}${lb("Payment method",`<input id="sg_pm" maxlength="60" placeholder="Bank transfer CCP" style="${SGIN}">`)}${lb("Payment date",`<input id="sg_pd" type="date" style="${SGIN}">`)}</div></div>
  <div id="sg_bw">${lb("Document text (French)",`<textarea id="sg_b" rows="9" style="${SGIN};resize:vertical"></textarea>`)}<p class="mu" style="margin:4px 0 0;font-size:.82rem">${q("Lines starting with ## are headings. Complete the [brackets] before signing.",LANG)}</p></div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lb("Signed by",`<input id="sg_sn" maxlength="80" value="${esc(me.n)}" style="${SGIN}">`)}${lb("Role",`<input id="sg_sr" maxlength="80" value="${esc(me.r)}" style="${SGIN}">`)}</div>
  <p id="sg_w" class="mu" role="alert" style="margin:12px 0 0;color:#B5352D"></p>
@@ -1668,7 +1668,7 @@ function sgOpen(s){
    LS.set("ce_sgsigner",{n:sn,r:sr});
    const code=sgCode(),no=await sgNumber(db,t),ms=Date.now();
    let rows=null,amt="";
-   let rc=null;if(t==="receipt"){const lg=g("sg_rl").value==="fr"?"fr":"en",cu=g("sg_cu").value,v=i=>g(i).value.trim(),rcv=sgPn(v("sg_am")),fee=v("sg_fe")?sgPn(v("sg_fe")):null,prev=sgPn(v("sg_pv")),pd=v("sg_pd");
+   let rc=null;if(t==="receipt"){const lg=g("sg_rl").value==="en"?"en":"fr",cu=g("sg_cu").value,v=i=>g(i).value.trim(),rcv=sgPn(v("sg_am")),fee=v("sg_fe")?sgPn(v("sg_fe")):null,prev=sgPn(v("sg_pv")),pd=v("sg_pd");
     amt=sgMoney(rcv,cu,lg);title=SGRC[lg].title0;
     rc={lang:lg,cu,email:v("sg_em"),phone:v("sg_ph"),inv:v("sg_iv"),tx:v("sg_tx"),method:v("sg_pm"),pdate:pd?sgDate(new Date(pd+"T12:00:00").getTime(),lg==="en"?"en-GB":"fr-FR"):sgDate(ms,lg==="en"?"en-GB":"fr-FR"),
      recv:amt,fee:fee==null?"":sgMoney(fee,cu,lg),prev:fee==null?"":sgMoney(prev,cu,lg),bal:fee==null?"":sgMoney(Math.max(0,fee-prev-rcv),cu,lg),balN:fee==null?1:Math.max(0,fee-prev-rcv),words:lg==="fr"&&cu==="DA"?sgWords(rcv+" DA"):lg==="fr"?sgWords(rcv+" EUR"):""}}
