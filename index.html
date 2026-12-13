@@ -1527,8 +1527,8 @@ async function sgBuild(o){
  const BOX=rgb(0.1,0.1,0.1);
  const band=(p,big)=>{if(!big)return;
   const lw=128,lh=lw*logo.height/logo.width;p.drawImage(logo,{x:M-6,y:H-36-lh,width:lw,height:lh});
-  const bx=W-M-170,by=H-84,bw=170,bh=46;p.drawRectangle({x:bx,y:by,width:bw,height:bh,borderColor:BOX,borderWidth:.8});
-  [["CAMPUS ÉTUDIANT",FB],["AGENCE DE CONSEIL ÉDUCATIF",F],["ALGÉRIE - ÉTUDES À L’ÉTRANGER",F]].forEach(([t,f],k)=>{const sz=f===FB?7.5:6.8,tw=f.widthOfTextAtSize(t,sz);p.drawText(t,{x:bx+(bw-tw)/2,y:by+bh-14-k*10.5,size:sz,font:f,color:BOX})})};
+  const bx=W-M-170,by=H-90,bw=170,bh=54;p.drawRectangle({x:bx,y:by,width:bw,height:bh,borderColor:BOX,borderWidth:.8});
+  [["CAMPUS \u00c9TUDIANT",FB],["Educational Consulting Agency",F],["+34 607 68 75 17",F],["campus.etu@gmail.com",F]].forEach(([t,f],k)=>{const sz=f===FB?8:7,tw=f.widthOfTextAtSize(t,sz);p.drawText(t,{x:bx+(bw-tw)/2,y:by+bh-13-k*11,size:sz,font:f,color:BOX})})};
  const addPage=()=>pdf.addPage([W,H]);
  let page,y;
  function ens(h){if(y-h<FOOT+16){page=addPage();y=H-60}}
@@ -1541,6 +1541,7 @@ async function sgBuild(o){
    p.drawPage(e,{x:26+((w-26)-w*k)/2,y:FOOT+((h-FOOT)-h*k)/2,xScale:k,yScale:k})})
  }else{
   page=addPage();band(page,true);y=H-132;
+  if(o.rc){sgRcDraw(o,page,{F,FB,W,H,M,CW,GRAY,BOX,T,fit,dTxt,url})}else{
   const ttl=T(o.title).toUpperCase(),tsz=fit(FB,ttl,12,CW),tw=FB.widthOfTextAtSize(ttl,tsz),tx0=(W-tw)/2;
   page.drawText(ttl,{x:tx0,y:y,size:tsz,font:FB,color:NAVY});page.drawLine({start:{x:tx0,y:y-2},end:{x:tx0+tw,y:y-2},thickness:.8,color:NAVY});y-=22;
   const info=[["Nom et prénom",o.holder],["Identifiant",o.sid||"-"]];if(o.country)info.push(["Destination",o.country]);info.push(["Document N°",o.no],["Date d’émission",dTxt]);
@@ -1568,6 +1569,7 @@ async function sgBuild(o){
   /* contact footer, as on the official letter */
   const fy=FOOT+22,c1=T("COURRIEL : support@campus-etu.com");page.drawRectangle({x:M,y:fy-3,width:F.widthOfTextAtSize(c1,6.5)+8,height:11,borderColor:BOX,borderWidth:.5});page.drawText(c1,{x:M+4,y:fy,size:6.5,font:F,color:INK});
   [["Campus Étudiant - campus-etu.com"],[(typeof CONFIG!=="undefined"&&CONFIG.whatsapp?"WhatsApp : +"+CONFIG.whatsapp:"")]].forEach(([t],k)=>{const tt=T(t.replace(/ : $/,""));if(!tt.trim())return;page.drawText(tt,{x:W-M-FB.widthOfTextAtSize(tt,6.5),y:fy+9-k*9,size:6.5,font:FB,color:INK})})
+  }
  }
  const n=pdf.getPageCount(),sig=T(o.signer).toUpperCase();
  pdf.getPages().forEach((p,i)=>{const {width:w,height:h}=p.getSize(),qx=26;
@@ -1595,6 +1597,31 @@ function sgWords(a){const m=String(a||"").match(/^\s*([\d\s.,  ]+?)\s*(DA|DZD
  let raw=m[1].replace(/[\s  ]/g,""),v;if(/[.,]\d{1,2}$/.test(raw))v=parseFloat(raw.replace(",","."));else v=parseInt(raw.replace(/[.,]/g,""),10);
  if(!isFinite(v)||v<=0||v>=1e9)return"";const ent=Math.floor(v),cts=Math.round((v-ent)*100),eu=/EUR|€/i.test(m[2]);
  let t=sgNum(ent)+" "+(eu?"euro"+(ent>1?"s":""):ent>1?"dinars algériens":"dinar algérien");if(cts)t+=" et "+sgNum(cts)+" centime"+(cts>1?"s":"");return t.charAt(0).toUpperCase()+t.slice(1)}
+const SGRC={en:{title0:"Receipt",title:"RECEIPT",no:"Receipt No.",date:"Date Issued",from:"RECEIVED FROM",name:"Client Full Name",email:"Email",phone:"Phone Number",det:"PAYMENT DETAILS",inv:"Invoice Reference",meth:"Payment Method",cur:"Currency of Payment",tx:"Transaction Reference",pd:"Payment Date",sum:"PAYMENT SUMMARY",desc:"Description",amt:"Amount",fee:"Total Service Fee",prev:"Amount Previously Paid",recv:"Amount Received",bal:"Outstanding Balance",rem:"REMARKS",r1:"This receipt confirms that Campus Étudiant has received the payment indicated above for the educational consultancy services requested by the Client.",r2:"This receipt serves as proof of payment and should be retained for the Client's records.",ag:"The Agency",agd:"Educational Consulting Agency",rep:"Authorized Representative",pos:"Position",sig:"Electronic Signature",dt:"Date",words:"Amount in words",cuN:{DA:"Algerian Dinars (DA)",EUR:"Euro (EUR)"},locale:"en-US"},
+ fr:{title0:"Reçu de paiement",title:"REÇU DE PAIEMENT",no:"Reçu N°",date:"Date d’émission",from:"REÇU DE",name:"Nom complet du client",email:"E-mail",phone:"Téléphone",det:"DÉTAILS DU PAIEMENT",inv:"Référence de facture",meth:"Mode de paiement",cur:"Devise du paiement",tx:"Référence de transaction",pd:"Date du paiement",sum:"RÉCAPITULATIF DU PAIEMENT",desc:"Description",amt:"Montant",fee:"Total des honoraires",prev:"Montant déjà payé",recv:"Montant reçu",bal:"Solde restant",rem:"REMARQUES",r1:"Ce reçu confirme que Campus Étudiant a bien reçu le paiement indiqué ci-dessus pour les services de conseil éducatif demandés par le client.",r2:"Ce reçu fait foi de paiement et doit être conservé dans les dossiers du client.",ag:"L’agence",agd:"Agence de conseil éducatif",rep:"Représentant autorisé",pos:"Fonction",sig:"Signature électronique",dt:"Date",words:"Montant en lettres",cuN:{DA:"Dinars algériens (DA)",EUR:"Euro (EUR)"},locale:"fr-FR"}};
+const sgPn=x=>{let r=String(x||"").replace(/[^\d.,]/g,"");if(!r)return 0;const v=/[.,]\d{1,2}$/.test(r)?parseFloat(r.replace(",",".").replace(/[.,](?=.*[.,])/g,"")):parseInt(r.replace(/[.,]/g,""),10);return isFinite(v)?v:0};
+const sgMoney=(v,cu,lg)=>{const dec=Math.round(v*100)%100!==0,t=(dec?v.toFixed(2):String(Math.round(v))).replace(/\B(?=(\d{3})+(?!\d))/g,lg==="en"?",":" ");return t+" "+(cu==="EUR"?"EUR":"DA")};
+function sgRcDraw(o,p,c){const {rgb}=PDFLib,{F,FB,W,H,M,CW,GRAY,BOX,T,dTxt,url}=c,rc=o.rc,L=SGRC[rc.lang],INK=rgb(.1,.1,.1),NV=rgb(.06,.06,.06),dl=sgDate(o.ms,rc.lang==="en"?"en-GB":"fr-FR");
+ let y=H-132;
+ const ttl=T(L.title),tsz=12,tw=FB.widthOfTextAtSize(ttl,tsz),tx0=(W-tw)/2;p.drawText(ttl,{x:tx0,y,size:tsz,font:FB,color:NV});p.drawLine({start:{x:tx0,y:y-2},end:{x:tx0+tw,y:y-2},thickness:.8,color:NV});y-=26;
+ const lv=(k,v,right)=>{const a=T(k+": "),b=T(v),wa=F.widthOfTextAtSize(a,9.5),wb=FB.widthOfTextAtSize(b,9.5),x0=right?W-M-wa-wb:M;p.drawText(a,{x:x0,y:y-9,size:9.5,font:F,color:INK});p.drawText(b,{x:x0+wa,y:y-9,size:9.5,font:FB,color:NV})};
+ lv(L.no,o.no,false);lv(L.date,dl,true);y-=24;
+ const sec=t=>{p.drawText(T(t),{x:M,y:y-9,size:9.5,font:FB,color:GRAY});p.drawLine({start:{x:M,y:y-14},end:{x:W-M,y:y-14},thickness:.9,color:NV});y-=24};
+ const kv=(k,v)=>{if(!v)return;p.drawText(T(k+":"),{x:M,y:y-9,size:9.5,font:F,color:INK});const t=T(v);p.drawText(t,{x:M+175,y:y-9,size:c.fit(FB,t,9.5,CW-175),font:FB,color:NV});y-=15};
+ sec(L.from);kv(L.name,o.holder);kv(L.email,rc.email);kv(L.phone,rc.phone);y-=6;
+ sec(L.det);kv(L.inv,rc.inv);kv(L.meth,rc.method);kv(L.cur,L.cuN[rc.cu]);kv(L.tx,rc.tx);kv(L.pd,rc.pdate);y-=6;
+ sec(L.sum);
+ const cur=rc.cu==="EUR"?"EUR":"DA";p.drawRectangle({x:M,y:y-18,width:CW,height:18,color:rgb(.15,.15,.15)});
+ p.drawText(T(L.desc),{x:M+8,y:y-13,size:9.5,font:FB,color:rgb(1,1,1)});const hh=T(L.amt+" ("+cur+")");p.drawText(hh,{x:W-M-8-FB.widthOfTextAtSize(hh,9.5),y:y-13,size:9.5,font:FB,color:rgb(1,1,1)});y-=18;
+ const rows=rc.fee?[[L.fee,rc.fee,0],[L.prev,rc.prev,0],[L.recv,rc.recv,1],[L.bal,rc.bal,0]]:[[L.recv,rc.recv,1]];
+ rows.forEach(([k,v,b])=>{const f=b?FB:F;p.drawText(T(k),{x:M+8,y:y-13,size:9.5,font:f,color:NV});const t=T(v);p.drawText(t,{x:W-M-8-f.widthOfTextAtSize(t,9.5),y:y-13,size:9.5,font:f,color:NV});y-=19;p.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.5,color:rgb(.75,.75,.75)})});
+ if(rc.words){const t=T(L.words+" : "+rc.words);p.drawText(t,{x:M+8,y:y-12,size:c.fit(F,t,8,CW-16),font:F,color:INK});y-=16}
+ y-=8;sec(L.rem);
+ [L.r1,L.r2].forEach(t=>{sgWrap(F,t,9,CW).forEach(l=>{p.drawText(l,{x:M,y:y-9,size:9,font:F,color:INK});y-=12});y-=4});
+ y-=10;const top=y,X2=W/2+40;
+ let ly=top;[[L.ag+":",1],["CAMPUS ÉTUDIANT",1],[L.agd,0],["",0],[L.rep+":",1],[o.signer,0],[L.pos+":",1],[o.role,0]].forEach(([t,b])=>{const tt=T(t);if(tt)p.drawText(tt,{x:M+10,y:ly-9,size:9,font:b?FB:F,color:NV});ly-=12});
+ p.drawText(T(L.sig+":"),{x:X2,y:top-9,size:9,font:FB,color:NV});p.drawText(T(L.dt+": "),{x:X2,y:top-21,size:9,font:FB,color:NV});p.drawText(T(dl),{x:X2+FB.widthOfTextAtSize(L.dt+": ",9),y:top-21,size:9,font:F,color:NV});
+ sgQR(p,url,X2,top-102,72);const ct="Code : "+o.code;p.drawText(ct,{x:X2,y:top-112,size:8,font:FB,color:NV});p.drawText(T(rc.lang==="en"?"Scan to verify this document":"Scannez pour vérifier ce document"),{x:X2,y:top-122,size:7,font:F,color:GRAY})}
 function sgTpl(type,s){const nm=s.name||"",id=s.uid||"-",c=sgFr(s.country)||"[destination]",D=sgDate(Date.now(),"fr-FR");
  if(type==="agreement")return{title:"Contrat de prestation de services",body:["Entre les soussignés :","","Campus Étudiant, représentée par Mohammed Djalti-Benziane, fondateur et PDG, ci-après « Campus Étudiant »,","","et","",nm+", identifiant "+id+", ci-après « l’Étudiant ».","","## Article 1 - Objet","Campus Étudiant accompagne l’Étudiant dans son projet d’études à l’étranger ("+c+") : orientation, préparation du dossier de candidature, suivi des démarches d’admission et guidance pour la demande de visa d’étude, selon la formule choisie : [formule / pack].","","## Article 2 - Obligations de Campus Étudiant","Campus Étudiant s’engage à fournir ses services avec diligence et professionnalisme, à informer l’Étudiant de l’avancement de son dossier et à protéger ses données personnelles.","","## Article 3 - Obligations de l’Étudiant","L’Étudiant s’engage à fournir des informations et des documents exacts et complets dans les délais demandés, et à répondre aux demandes de Campus Étudiant.","","## Article 4 - Absence de garantie","L’admission est décidée par les universités et le visa par les autorités compétentes. Campus Étudiant ne garantit ni l’admission, ni l’obtention d’une bourse, ni la délivrance d’un visa.","","## Article 5 - Honoraires et paiement","Les honoraires s’élèvent à [montant] et sont payables selon les modalités suivantes : [modalités]. Les frais d’université, de visa, d’assurance, de traduction et de légalisation ne sont pas inclus.","","## Article 6 - Remboursement","Les conditions de remboursement sont celles de la Politique de remboursement publiée sur campus-etu.com.","","## Article 7 - Confidentialité et données personnelles","Les informations de l’Étudiant sont traitées de manière confidentielle et uniquement pour l’exécution des services, conformément à la Politique de confidentialité de campus-etu.com.","","## Article 8 - Durée","Le présent contrat prend effet à la date de signature et reste en vigueur jusqu’à la fin des services convenus."].join("\n")};
  if(type==="attest")return{title:"Attestation d’accompagnement",body:["Nous soussignés, Campus Étudiant, attestons que "+nm+", identifiant "+id+", est accompagné(e) par notre agence dans le cadre de sa candidature pour des études "+sgIn(s.country||"[destination]")+".","","Cette attestation est délivrée à la demande de l’intéressé(e), pour servir et valoir ce que de droit.","","Elle atteste uniquement de cet accompagnement et ne constitue ni une garantie d’admission, ni une garantie de bourse ou de visa."].join("\n")};
@@ -1604,7 +1631,7 @@ const SGIN='display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px
 function sgOpen(s){
  if(!SGON()){toast(q("Available on the live site.",LANG));return}
  if(document.getElementById("sgm"))return;
- const me=LS.get("ce_sgsigner")||{n:"Mohammed Djalti-Benziane",r:"Fondateur & PDG"};
+ const me=LS.get("ce_sgsigner")||{n:"Mohammed DJALTI",r:"Responsible Officer"};
  const ov=document.createElement("div");ov.className="mback";ov.id="sgm";
  const lb=(t,inner,id)=>`<label style="display:block;margin-top:12px;font-weight:600;font-size:.92rem;text-align:start;word-spacing:normal"${id?` id="${id}"`:""}>${q(t,LANG)}${inner}</label>`;
  ov.innerHTML=`<div class="mdlg" role="dialog" aria-modal="true" aria-labelledby="sgt" style="font-family:'Outfit',system-ui,sans-serif;font-size:15px;line-height:1.5;padding:22px;max-height:92vh;overflow:auto;text-align:start;text-justify:auto;word-spacing:normal;letter-spacing:normal;font-weight:400"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="sgt" style="margin:0;font-size:1.3rem;line-height:1.25;text-align:start;word-spacing:normal">${q("Create a signed document",LANG)}</h2><button type="button" class="btn s" data-x aria-label="${q("Cancel",LANG)}">×</button></div>
@@ -1612,7 +1639,7 @@ function sgOpen(s){
  ${lb("Document type",`<select id="sg_t" style="${SGIN}"><option value="agreement">${q("Service agreement",LANG)}</option><option value="receipt">${q("Payment receipt",LANG)}</option><option value="attest">${q("Attestation",LANG)}</option><option value="other">${q("Other PDF (sign an existing PDF)",LANG)}</option></select>`)}
  <div id="sg_fw" hidden>${lb("PDF file (max 4 MB)",`<input id="sg_f" type="file" accept="application/pdf,.pdf" style="${SGIN}">`)}</div>
  ${lb("Title",`<input id="sg_ti" maxlength="120" style="${SGIN}">`)}
- <div id="sg_rw" hidden>${lb("Amount",`<input id="sg_am" maxlength="40" placeholder="58 000 DA" style="${SGIN}">`)}${lb("Payment for",`<input id="sg_pf" maxlength="120" style="${SGIN}">`)}${lb("Payment method",`<input id="sg_pm" maxlength="60" placeholder="Virement / Espèces / CCP" style="${SGIN}">`)}${lb("Payment date",`<input id="sg_pd" type="date" style="${SGIN}">`)}</div>
+ <div id="sg_rw" hidden><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lb("Receipt language",`<select id="sg_rl" style="${SGIN}"><option value="en">English</option><option value="fr">Français</option></select>`)}${lb("Currency",`<select id="sg_cu" style="${SGIN}"><option value="DA">DA (dinar algérien)</option><option value="EUR">EUR (euro)</option></select>`)}${lb("Client email",`<input id="sg_em" maxlength="80" style="${SGIN}">`)}${lb("Client phone",`<input id="sg_ph" maxlength="40" style="${SGIN}">`)}${lb("Invoice reference",`<input id="sg_iv" maxlength="40" placeholder="CE-INV-2026-001" style="${SGIN}">`)}${lb("Transaction reference",`<input id="sg_tx" maxlength="40" style="${SGIN}">`)}${lb("Total service fee",`<input id="sg_fe" maxlength="20" inputmode="decimal" placeholder="100000" style="${SGIN}">`)}${lb("Amount previously paid",`<input id="sg_pv" maxlength="20" inputmode="decimal" value="0" style="${SGIN}">`)}${lb("Amount received",`<input id="sg_am" maxlength="20" inputmode="decimal" placeholder="50000" style="${SGIN}">`)}${lb("Payment method",`<input id="sg_pm" maxlength="60" placeholder="Bank transfer CCP" style="${SGIN}">`)}${lb("Payment date",`<input id="sg_pd" type="date" style="${SGIN}">`)}</div></div>
  <div id="sg_bw">${lb("Document text (French)",`<textarea id="sg_b" rows="9" style="${SGIN};resize:vertical"></textarea>`)}<p class="mu" style="margin:4px 0 0;font-size:.82rem">${q("Lines starting with ## are headings. Complete the [brackets] before signing.",LANG)}</p></div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lb("Signed by",`<input id="sg_sn" maxlength="80" value="${esc(me.n)}" style="${SGIN}">`)}${lb("Role",`<input id="sg_sr" maxlength="80" value="${esc(me.r)}" style="${SGIN}">`)}</div>
  <p id="sg_w" class="mu" role="alert" style="margin:12px 0 0;color:#B5352D"></p>
@@ -1622,12 +1649,12 @@ function sgOpen(s){
  ov.addEventListener("click",e=>{if(e.target===ov||e.target.closest("[data-x]"))close()});
  ov.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
  g("sg_pd").value=new Date().toISOString().slice(0,10);
- const ty=g("sg_t"),fill=()=>{const t=ty.value,tp=sgTpl(t,s);g("sg_ti").value=tp.title;g("sg_b").value=tp.body;g("sg_fw").hidden=t!=="other";g("sg_rw").hidden=t!=="receipt";g("sg_bw").hidden=t==="other";g("sg_w").textContent="";g("sg_pf").value=t==="receipt"?"Honoraires de service - "+sgFr(s.country):""};
+ const ty=g("sg_t"),fill=()=>{const t=ty.value,tp=sgTpl(t,s);g("sg_ti").value=tp.title;g("sg_b").value=tp.body;g("sg_fw").hidden=t!=="other";g("sg_rw").hidden=t!=="receipt";g("sg_bw").hidden=t==="other";g("sg_w").textContent="";if(t==="receipt"){g("sg_em").value=s.email||"";g("sg_ph").value=s.phone||""}};
  ty.onchange=()=>{ov.dataset.warn="";fill()};fill();
  let busy=false;
  g("sg_go").onclick=async()=>{
   if(busy)return;const t=ty.value,w=g("sg_w"),btn=g("sg_go");w.textContent="";
-  const title=g("sg_ti").value.trim(),body=g("sg_b").value,file=g("sg_f").files[0];
+  let title=g("sg_ti").value.trim();const body=g("sg_b").value,file=g("sg_f").files[0];
   if(!title){w.textContent=q("Enter a title.",LANG);return}
   if(t==="other"){if(!file||!/pdf/i.test(file.type+file.name)||file.size>4194304){w.textContent=q("Choose a PDF file (max 4 MB).",LANG);return}}
   if(t==="receipt"&&!g("sg_am").value.trim()){w.textContent=q("Enter the amount.",LANG);return}
@@ -1639,8 +1666,11 @@ function sgOpen(s){
    LS.set("ce_sgsigner",{n:sn,r:sr});
    const code=sgCode(),no=await sgNumber(db,t),ms=Date.now();
    let rows=null,amt="";
-   if(t==="receipt"){amt=g("sg_am").value.trim();const pd=g("sg_pd").value;rows=[["Montant",amt],["Objet du paiement",g("sg_pf").value.trim()||"-"],["Mode de paiement",g("sg_pm").value.trim()||"-"],["Date du paiement",pd?sgDate(new Date(pd+"T12:00:00").getTime(),"fr-FR"):sgDate(ms,"fr-FR")]]}
-   const bytes=await sgBuild({src:t==="other"?new Uint8Array(await file.arrayBuffer()):null,srcName:file&&file.name,title,body,rows,no,code,ms,holder:s.name||"",words:sgWords(amt),sid:s.uid||"",country:sgFr(s.country),signer:sn,role:sr});
+   let rc=null;if(t==="receipt"){const lg=g("sg_rl").value==="fr"?"fr":"en",cu=g("sg_cu").value,v=i=>g(i).value.trim(),rcv=sgPn(v("sg_am")),fee=v("sg_fe")?sgPn(v("sg_fe")):null,prev=sgPn(v("sg_pv")),pd=v("sg_pd");
+    amt=sgMoney(rcv,cu,lg);title=SGRC[lg].title0;
+    rc={lang:lg,cu,email:v("sg_em"),phone:v("sg_ph"),inv:v("sg_iv"),tx:v("sg_tx"),method:v("sg_pm"),pdate:pd?sgDate(new Date(pd+"T12:00:00").getTime(),lg==="en"?"en-GB":"fr-FR"):sgDate(ms,lg==="en"?"en-GB":"fr-FR"),
+     recv:amt,fee:fee==null?"":sgMoney(fee,cu,lg),prev:fee==null?"":sgMoney(prev,cu,lg),bal:fee==null?"":sgMoney(Math.max(0,fee-prev-rcv),cu,lg),words:lg==="fr"&&cu==="DA"?sgWords(rcv+" DA"):lg==="fr"?sgWords(rcv+" EUR"):""}}
+   const bytes=await sgBuild({src:t==="other"?new Uint8Array(await file.arrayBuffer()):null,srcName:file&&file.name,title,body,rows,no,code,ms,holder:s.name||"",rc,sid:s.uid||"",country:sgFr(s.country),signer:sn,role:sr});
    const hash=await sgHex(bytes),b64=sgB64(bytes),CH=600000,n=Math.ceil(b64.length/CH);
    const b=db.batch();
    for(let i=0;i<n;i++)b.set(db.doc("students/"+s.fid+"/signedfiles/"+code+"_"+i),{code,i,n,d:b64.slice(i*CH,(i+1)*CH),at:ms});
