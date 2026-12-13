@@ -1519,19 +1519,19 @@ async function sgBuild(o){
  const {PDFDocument,StandardFonts,rgb,degrees}=PDFLib;SGBAD.n=0;
  const pdf=await PDFDocument.create();
  const F=await pdf.embedFont(StandardFonts.Helvetica),FB=await pdf.embedFont(StandardFonts.HelveticaBold);
- const logo=await pdf.embedPng(LOGOW);
- const NAVY=rgb(0.043,0.122,0.267),GRAY=rgb(0.32,0.41,0.49),LINE=rgb(0.83,0.91,0.94),RED=rgb(0.75,0.1,0.1),W=595.28,H=841.89,M=52,CW=W-2*M,FOOT=96;
+ const logo=await pdf.embedPng(LOGO);
+ const NAVY=rgb(0.06,0.06,0.06),GRAY=rgb(0.32,0.41,0.49),LINE=rgb(0.83,0.91,0.94),RED=rgb(0.75,0.1,0.1),W=595.28,H=841.89,M=52,CW=W-2*M,FOOT=96;
  const dTxt=sgDate(o.ms,"fr-FR"),d2=n=>String(n).padStart(2,"0"),dd=new Date(o.ms),stamp=d2(dd.getDate())+"/"+d2(dd.getMonth()+1)+"/"+dd.getFullYear()+" "+d2(dd.getHours())+":"+d2(dd.getMinutes());
  const url=SGURL+"?c="+o.code,T=t=>sgTxt(F,t);
  const fit=(font,t,size,max)=>{const w=font.widthOfTextAtSize(t,size);return w>max?size*max/w:size};
- const band=(p,big)=>{p.drawRectangle({x:0,y:H-(big?92:34),width:W,height:big?92:34,color:NAVY});
-  if(big){const lw=150,lh=lw*logo.height/logo.width;p.drawImage(logo,{x:M-4,y:H-46-lh/2,width:lw,height:lh});
-   p.drawText("DOCUMENT OFFICIEL",{x:W-M-FB.widthOfTextAtSize("DOCUMENT OFFICIEL",8),y:H-34,size:8,font:FB,color:rgb(0.62,0.86,0.93)});
-   const n=T(o.no);p.drawText(n,{x:W-M-FB.widthOfTextAtSize(n,12),y:H-52,size:12,font:FB,color:rgb(1,1,1)})}
-  else{const n=T(o.no+" - "+o.title);p.drawText(n.slice(0,90),{x:M,y:H-22,size:9,font:FB,color:rgb(1,1,1)})}};
+ const BOX=rgb(0.1,0.1,0.1);
+ const band=(p,big)=>{if(!big)return;
+  const lw=128,lh=lw*logo.height/logo.width;p.drawImage(logo,{x:M-6,y:H-36-lh,width:lw,height:lh});
+  const bx=W-M-170,by=H-84,bw=170,bh=46;p.drawRectangle({x:bx,y:by,width:bw,height:bh,borderColor:BOX,borderWidth:.8});
+  [["CAMPUS ÉTUDIANT",FB],["AGENCE DE CONSEIL ÉDUCATIF",F],["ALGÉRIE - ÉTUDES À L’ÉTRANGER",F]].forEach(([t,f],k)=>{const sz=f===FB?7.5:6.8,tw=f.widthOfTextAtSize(t,sz);p.drawText(t,{x:bx+(bw-tw)/2,y:by+bh-14-k*10.5,size:sz,font:f,color:BOX})})};
  const addPage=()=>pdf.addPage([W,H]);
  let page,y;
- function ens(h){if(y-h<FOOT+16){page=addPage();band(page,false);y=H-34-34}}
+ function ens(h){if(y-h<FOOT+16){page=addPage();y=H-60}}
  const rowsTable=rows=>{rows.forEach(([k,v])=>{const ls=sgWrap(F,v,10.5,CW-170),h=Math.max(1,ls.length)*14+10;ens(h);
    page.drawText(T(k),{x:M,y:y-13,size:9.5,font:F,color:GRAY});ls.forEach((l,i)=>page.drawText(l,{x:M+170,y:y-13-i*14,size:10.5,font:FB,color:NAVY}));
    y-=h;page.drawLine({start:{x:M,y:y+2},end:{x:W-M,y:y+2},thickness:.5,color:LINE})})};
@@ -1540,19 +1540,24 @@ async function sgBuild(o){
   emb.forEach((e,i)=>{const sp=srcDoc.getPage(i),sz=sp.getSize(),w=sz.width,h=sz.height,k=Math.min((w-40)/w,(h-FOOT-10)/h),p=pdf.addPage([w,h]);
    p.drawPage(e,{x:26+((w-26)-w*k)/2,y:FOOT+((h-FOOT)-h*k)/2,xScale:k,yScale:k})})
  }else{
-  page=addPage();band(page,true);y=H-92-36;
-  sgWrap(FB,o.title,20,CW).forEach(l=>{page.drawText(l,{x:M,y:y-14,size:20,font:FB,color:NAVY});y-=26});y-=4;
-  page.drawText(T("N° "+o.no+" - Délivré le "+dTxt),{x:M,y:y-4,size:10,font:F,color:GRAY});y-=24;
-  const hl=[T("Étudiant : "+o.holder),T("Identifiant : "+(o.sid||"-")+(o.country?"   -   Destination : "+o.country:""))];
-  page.drawRectangle({x:M,y:y-46,width:CW,height:46,color:rgb(0.88,0.965,0.99),borderColor:LINE,borderWidth:.8});
-  page.drawText(hl[0],{x:M+14,y:y-19,size:11,font:FB,color:NAVY});page.drawText(hl[1],{x:M+14,y:y-35,size:9.5,font:F,color:GRAY});y-=66;
+  page=addPage();band(page,true);y=H-132;
+  const ttl=T(o.title).toUpperCase(),tsz=fit(FB,ttl,12,CW),tw=FB.widthOfTextAtSize(ttl,tsz),tx0=(W-tw)/2;
+  page.drawText(ttl,{x:tx0,y:y,size:tsz,font:FB,color:NAVY});page.drawLine({start:{x:tx0,y:y-2},end:{x:tx0+tw,y:y-2},thickness:.8,color:NAVY});y-=22;
+  const info=[["Nom et prénom",o.holder],["Identifiant",o.sid||"-"]];if(o.country)info.push(["Destination",o.country]);info.push(["Document N°",o.no],["Date d’émission",dTxt]);
+  const ih=info.length*14+14;page.drawRectangle({x:M+20,y:y-ih,width:CW-40,height:ih,borderColor:BOX,borderWidth:.9});
+  info.forEach(([k,v],i)=>{const t=T(k+" : "+v);page.drawText(t,{x:M+30,y:y-18-i*14,size:fit(FB,t,10,CW-60),font:FB,color:NAVY})});y-=ih+22;
+  const TX=M+14,TW=CW-28,INK=rgb(0.1,0.1,0.1);
   String(o.body||"").split("\n").forEach(raw=>{
-   if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),11.5,CW);ens(ls.length*16+14);y-=10;ls.forEach(l=>{page.drawText(l,{x:M,y:y-12,size:11.5,font:FB,color:NAVY});y-=16});return}
+   if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),10.5,TW);ens(ls.length*15+14);y-=8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});return}
    if(!raw.trim()){y-=7;return}
-   sgWrap(F,raw,10.5,CW).forEach(l=>{ens(15);page.drawText(l,{x:M,y:y-12,size:10.5,font:F,color:rgb(0.07,0.15,0.29)});y-=15})});
-  if(o.rows&&o.rows.length){y-=8;rowsTable(o.rows)}
-  ens(96);y-=22;
-  [["Fait électroniquement le "+dTxt,F,10.5],[o.role,FB,11],[o.signer,FB,11]].forEach(([t,f,sz])=>{const tt=T(t);if(!tt.trim())return;page.drawText(tt,{x:(W-f.widthOfTextAtSize(tt,sz))/2,y:y-12,size:sz,font:f,color:NAVY});y-=18})
+   sgWrap(F,raw,10,TW).forEach(l=>{ens(14);page.drawText(l,{x:TX,y:y-12,size:10,font:F,color:INK});y-=14})});
+  if(o.rows&&o.rows.length){y-=10;o.rows.forEach(([k,v])=>{const ls=sgWrap(FB,k+" : "+v,10.5,TW-20);ens(ls.length*15+4);ls.forEach(l=>{page.drawText(l,{x:TX+20,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});y-=2})}
+  ens(110);y-=26;
+  const pl=T("Fait électroniquement le "+dTxt);page.drawText(pl,{x:(W-F.widthOfTextAtSize(pl,10))/2,y:y-4,size:10,font:F,color:INK});y-=30;
+  [o.role,o.signer].forEach(t=>{const tt=T(t);if(!tt.trim())return;page.drawText(tt,{x:(W-FB.widthOfTextAtSize(tt,10.5))/2,y:y-4,size:10.5,font:FB,color:NAVY});y-=18});
+  /* contact footer, as on the official letter */
+  const fy=FOOT+22,c1=T("COURRIEL : support@campus-etu.com");page.drawRectangle({x:M,y:fy-3,width:F.widthOfTextAtSize(c1,6.5)+8,height:11,borderColor:BOX,borderWidth:.5});page.drawText(c1,{x:M+4,y:fy,size:6.5,font:F,color:INK});
+  [["Campus Étudiant - campus-etu.com"],[(typeof CONFIG!=="undefined"&&CONFIG.whatsapp?"WhatsApp : +"+CONFIG.whatsapp:"")]].forEach(([t],k)=>{const tt=T(t.replace(/ : $/,""));if(!tt.trim())return;page.drawText(tt,{x:W-M-FB.widthOfTextAtSize(tt,6.5),y:fy+9-k*9,size:6.5,font:FB,color:INK})})
  }
  const n=pdf.getPageCount(),sig=T(o.signer).toUpperCase();
  pdf.getPages().forEach((p,i)=>{const {width:w,height:h}=p.getSize(),qx=26;
@@ -1567,7 +1572,7 @@ async function sgBuild(o){
  return await pdf.save()}
 /* default texts (French) */
 function sgTpl(type,s){const nm=s.name||"",id=s.uid||"-",c=s.country||"[destination]",D=sgDate(Date.now(),"fr-FR");
- if(type==="agreement")return{title:"Contrat de prestation de services",body:["Entre les soussignés :","","Campus Étudiant, représentée par Mohammed Djalti-Benziane, fondateur et PDG, ci-après « Campus Étudiant »,","","et","",nm+", identifiant "+id+", ci-après « l’Étudiant ».","","## Article 1 - Objet","Campus Étudiant accompagne l’Étudiant dans son projet d’études à l’étranger ("+c+") : orientation, préparation du dossier de candidature, suivi des démarches d’admission et guidance pour la demande de visa d’étude, selon la formule choisie : [formule / pack].","","## Article 2 - Obligations de Campus Étudiant","Campus Étudiant s’engage à fournir ses services avec diligence et professionnalisme, à informer l’Étudiant de l’avancement de son dossier et à protéger ses données personnelles.","","## Article 3 - Obligations de l’Étudiant","L’Étudiant s’engage à fournir des informations et des documents exacts et complets dans les délais demandés, et à répondre aux demandes de Campus Étudiant.","","## Article 4 - Absence de garantie","L’admission est décidée par les universités et le visa par les autorités compétentes. Campus Étudiant ne garantit ni l’admission, ni l’obtention d’une bourse, ni la délivrance d’un visa.","","## Article 5 - Honoraires et paiement","Les honoraires s’élèvent à [montant] et sont payables selon les modalités suivantes : [modalités]. Les frais d’université, de visa, d’assurance, de traduction et de légalisation ne sont pas inclus.","","## Article 6 - Remboursement","Les conditions de remboursement sont celles de la Politique de remboursement publiée sur campus-etu.com.","","## Article 7 - Confidentialité et données personnelles","Les informations de l’Étudiant sont traitées de manière confidentielle et uniquement pour l’exécution des services, conformément à la Politique de confidentialité de campus-etu.com.","","## Article 8 - Durée","Le présent contrat prend effet à la date de signature et reste en vigueur jusqu’à la fin des services convenus.","","Fait électroniquement le "+D+"."].join("\n")};
+ if(type==="agreement")return{title:"Contrat de prestation de services",body:["Entre les soussignés :","","Campus Étudiant, représentée par Mohammed Djalti-Benziane, fondateur et PDG, ci-après « Campus Étudiant »,","","et","",nm+", identifiant "+id+", ci-après « l’Étudiant ».","","## Article 1 - Objet","Campus Étudiant accompagne l’Étudiant dans son projet d’études à l’étranger ("+c+") : orientation, préparation du dossier de candidature, suivi des démarches d’admission et guidance pour la demande de visa d’étude, selon la formule choisie : [formule / pack].","","## Article 2 - Obligations de Campus Étudiant","Campus Étudiant s’engage à fournir ses services avec diligence et professionnalisme, à informer l’Étudiant de l’avancement de son dossier et à protéger ses données personnelles.","","## Article 3 - Obligations de l’Étudiant","L’Étudiant s’engage à fournir des informations et des documents exacts et complets dans les délais demandés, et à répondre aux demandes de Campus Étudiant.","","## Article 4 - Absence de garantie","L’admission est décidée par les universités et le visa par les autorités compétentes. Campus Étudiant ne garantit ni l’admission, ni l’obtention d’une bourse, ni la délivrance d’un visa.","","## Article 5 - Honoraires et paiement","Les honoraires s’élèvent à [montant] et sont payables selon les modalités suivantes : [modalités]. Les frais d’université, de visa, d’assurance, de traduction et de légalisation ne sont pas inclus.","","## Article 6 - Remboursement","Les conditions de remboursement sont celles de la Politique de remboursement publiée sur campus-etu.com.","","## Article 7 - Confidentialité et données personnelles","Les informations de l’Étudiant sont traitées de manière confidentielle et uniquement pour l’exécution des services, conformément à la Politique de confidentialité de campus-etu.com.","","## Article 8 - Durée","Le présent contrat prend effet à la date de signature et reste en vigueur jusqu’à la fin des services convenus."].join("\n")};
  if(type==="attest")return{title:"Attestation d’accompagnement",body:["Nous soussignés, Campus Étudiant, attestons que "+nm+", identifiant "+id+", est accompagné(e) par notre agence dans le cadre de sa candidature pour des études en "+c+".","","Cette attestation est délivrée à la demande de l’intéressé(e), pour servir et valoir ce que de droit.","","Elle atteste uniquement de cet accompagnement et ne constitue ni une garantie d’admission, ni une garantie de bourse ou de visa."].join("\n")};
  if(type==="receipt")return{title:"Reçu de paiement",body:"Nous avons bien reçu de "+nm+" (identifiant "+id+") la somme indiquée ci-dessous."};
  return{title:"",body:""}}
