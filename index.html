@@ -1551,7 +1551,16 @@ async function sgBuild(o){
    if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),10.5,TW);ens(ls.length*15+14);y-=8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});return}
    if(!raw.trim()){y-=7;return}
    sgWrap(F,raw,10,TW).forEach(l=>{ens(14);page.drawText(l,{x:TX,y:y-12,size:10,font:F,color:INK});y-=14})});
-  if(o.rows&&o.rows.length){y-=10;o.rows.forEach(([k,v])=>{const ls=sgWrap(FB,k+" : "+v,10.5,TW-20);ens(ls.length*15+4);ls.forEach(l=>{page.drawText(l,{x:TX+20,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});y-=2})}
+  if(o.rows&&o.rows.length){y-=6;
+   const am=o.rows[0],rest=o.rows.slice(1),aw=T(am[1]),wd=T(o.words||"");
+   const bh=wd?70:52;ens(bh+10);
+   page.drawRectangle({x:M+20,y:y-bh,width:CW-40,height:bh,borderColor:BOX,borderWidth:1.2,color:rgb(0.96,0.97,0.98)});
+   const l1=T("MONTANT REÇU"),sz1=fit(FB,aw,20,CW-70);
+   page.drawText(l1,{x:(W-FB.widthOfTextAtSize(l1,8))/2,y:y-15,size:8,font:FB,color:GRAY});
+   page.drawText(aw,{x:(W-FB.widthOfTextAtSize(aw,sz1))/2,y:y-38,size:sz1,font:FB,color:NAVY});
+   if(wd){const ws=fit(F,wd,8.5,CW-70);page.drawText(wd,{x:(W-F.widthOfTextAtSize(wd,ws))/2,y:y-58,size:ws,font:F,color:INK})}
+   y-=bh+16;
+   rest.forEach(([k,v])=>{const ls=sgWrap(FB,k+" : "+v,10.5,TW-20);ens(ls.length*15+4);ls.forEach(l=>{page.drawText(l,{x:TX+20,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});y-=2})}
   ens(215);y-=26;
   const pl=T("Fait électroniquement le "+dTxt);page.drawText(pl,{x:(W-F.widthOfTextAtSize(pl,10))/2,y:y-4,size:10,font:F,color:INK});y-=30;
   [o.role,o.signer].forEach(t=>{const tt=T(t);if(!tt.trim())return;page.drawText(tt,{x:(W-FB.widthOfTextAtSize(tt,10.5))/2,y:y-4,size:10.5,font:FB,color:NAVY});y-=18});
@@ -1562,8 +1571,8 @@ async function sgBuild(o){
  }
  const n=pdf.getPageCount(),sig=T(o.signer).toUpperCase();
  pdf.getPages().forEach((p,i)=>{const {width:w,height:h}=p.getSize(),qx=26;
-  const side=T("DOCUMENT SIGNÉ ÉLECTRONIQUEMENT, ne remplace pas le document original | CSV : "+o.code+" | Vous pouvez vérifier l’intégrité de ce document à l’adresse suivante : "+url);
-  const ss=fit(F,side,6.5,Math.min(h-60,560));p.drawText(side,{x:15,y:30,size:ss,font:F,color:RED,rotate:degrees(90)});
+  const s1=T("DOCUMENT SIGN\u00c9 \u00c9LECTRONIQUEMENT, ne remplace pas le document original | CSV : "+o.code),s2=T("V\u00e9rifiez l\u2019int\u00e9grit\u00e9 de ce document : "+url),mx=Math.min(h-FOOT-40,640);
+  p.drawText(s1,{x:12,y:FOOT+10,size:fit(F,s1,7,mx),font:F,color:RED,rotate:degrees(90)});p.drawText(s2,{x:21,y:FOOT+10,size:fit(F,s2,7,mx),font:F,color:RED,rotate:degrees(90)});
   p.drawLine({start:{x:qx,y:FOOT-8},end:{x:w-26,y:FOOT-8},thickness:.7,color:rgb(.2,.2,.2)});
   if(o.src)sgQR(p,url,qx,14,66);
   const tx=o.src?qx+78:qx+6,aw=w-26-tx,L=[["CSV : "+o.code+"   |   N° "+o.no,FB],["ADRESSE DE VÉRIFICATION : "+url,FB],["SIGNATAIRE(1) : "+sig+" | DATE : "+stamp+" | Signature électronique",FB]];
@@ -1572,9 +1581,23 @@ async function sgBuild(o){
  pdf.setTitle(o.title);pdf.setAuthor("Campus Étudiant");pdf.setSubject(o.no);pdf.setCreator("Campus Étudiant");pdf.setProducer("Campus Étudiant e-signature");pdf.setCreationDate(new Date(o.ms));pdf.setModificationDate(new Date(o.ms));
  return await pdf.save()}
 /* default texts (French) */
-function sgTpl(type,s){const nm=s.name||"",id=s.uid||"-",c=s.country||"[destination]",D=sgDate(Date.now(),"fr-FR");
+const SGFR={france:"France",italy:"Italie",italia:"Italie",spain:"Espagne",espana:"Espagne","españa":"Espagne",poland:"Pologne",polska:"Pologne",portugal:"Portugal",algeria:"Algérie"};
+const sgFr=c=>{const k=String(c||"").trim().toLowerCase();return SGFR[k]||c||""};
+const sgIn=c=>{const f=sgFr(c);return f==="Portugal"?"au Portugal":"en "+f};
+const SGU=["zéro","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"],SGT_=["","","vingt","trente","quarante","cinquante","soixante"];
+function sgNum(n){if(n<20)return SGU[n];if(n<70){const t=Math.floor(n/10),u=n%10;return SGT_[t]+(u===1?" et un":u?"-"+SGU[u]:"")}
+ if(n<80){const u=n-60;return "soixante"+(u===11?" et onze":"-"+SGU[u])}
+ if(n<100){const u=n-80;return "quatre-vingt"+(u?"-"+SGU[u]:"s")}
+ if(n<1000){const h=Math.floor(n/100),r=n%100;return (h>1?SGU[h]+" ":"")+"cent"+(r?" "+sgNum(r):(h>1?"s":""))}
+ if(n<1e6){const k=Math.floor(n/1000),r=n%1000;return (k>1?sgNum(k)+" ":"")+"mille"+(r?" "+sgNum(r):"")}
+ const m=Math.floor(n/1e6),r=n%1e6;return sgNum(m)+" million"+(m>1?"s":"")+(r?" "+sgNum(r):"")}
+function sgWords(a){const m=String(a||"").match(/^\s*([\d\s.,  ]+?)\s*(DA|DZD|DINARS?|EUR|EUROS?|€)\s*$/i);if(!m)return"";
+ let raw=m[1].replace(/[\s  ]/g,""),v;if(/[.,]\d{1,2}$/.test(raw))v=parseFloat(raw.replace(",","."));else v=parseInt(raw.replace(/[.,]/g,""),10);
+ if(!isFinite(v)||v<=0||v>=1e9)return"";const ent=Math.floor(v),cts=Math.round((v-ent)*100),eu=/EUR|€/i.test(m[2]);
+ let t=sgNum(ent)+" "+(eu?"euro"+(ent>1?"s":""):ent>1?"dinars algériens":"dinar algérien");if(cts)t+=" et "+sgNum(cts)+" centime"+(cts>1?"s":"");return t.charAt(0).toUpperCase()+t.slice(1)}
+function sgTpl(type,s){const nm=s.name||"",id=s.uid||"-",c=sgFr(s.country)||"[destination]",D=sgDate(Date.now(),"fr-FR");
  if(type==="agreement")return{title:"Contrat de prestation de services",body:["Entre les soussignés :","","Campus Étudiant, représentée par Mohammed Djalti-Benziane, fondateur et PDG, ci-après « Campus Étudiant »,","","et","",nm+", identifiant "+id+", ci-après « l’Étudiant ».","","## Article 1 - Objet","Campus Étudiant accompagne l’Étudiant dans son projet d’études à l’étranger ("+c+") : orientation, préparation du dossier de candidature, suivi des démarches d’admission et guidance pour la demande de visa d’étude, selon la formule choisie : [formule / pack].","","## Article 2 - Obligations de Campus Étudiant","Campus Étudiant s’engage à fournir ses services avec diligence et professionnalisme, à informer l’Étudiant de l’avancement de son dossier et à protéger ses données personnelles.","","## Article 3 - Obligations de l’Étudiant","L’Étudiant s’engage à fournir des informations et des documents exacts et complets dans les délais demandés, et à répondre aux demandes de Campus Étudiant.","","## Article 4 - Absence de garantie","L’admission est décidée par les universités et le visa par les autorités compétentes. Campus Étudiant ne garantit ni l’admission, ni l’obtention d’une bourse, ni la délivrance d’un visa.","","## Article 5 - Honoraires et paiement","Les honoraires s’élèvent à [montant] et sont payables selon les modalités suivantes : [modalités]. Les frais d’université, de visa, d’assurance, de traduction et de légalisation ne sont pas inclus.","","## Article 6 - Remboursement","Les conditions de remboursement sont celles de la Politique de remboursement publiée sur campus-etu.com.","","## Article 7 - Confidentialité et données personnelles","Les informations de l’Étudiant sont traitées de manière confidentielle et uniquement pour l’exécution des services, conformément à la Politique de confidentialité de campus-etu.com.","","## Article 8 - Durée","Le présent contrat prend effet à la date de signature et reste en vigueur jusqu’à la fin des services convenus."].join("\n")};
- if(type==="attest")return{title:"Attestation d’accompagnement",body:["Nous soussignés, Campus Étudiant, attestons que "+nm+", identifiant "+id+", est accompagné(e) par notre agence dans le cadre de sa candidature pour des études en "+c+".","","Cette attestation est délivrée à la demande de l’intéressé(e), pour servir et valoir ce que de droit.","","Elle atteste uniquement de cet accompagnement et ne constitue ni une garantie d’admission, ni une garantie de bourse ou de visa."].join("\n")};
+ if(type==="attest")return{title:"Attestation d’accompagnement",body:["Nous soussignés, Campus Étudiant, attestons que "+nm+", identifiant "+id+", est accompagné(e) par notre agence dans le cadre de sa candidature pour des études "+sgIn(s.country||"[destination]")+".","","Cette attestation est délivrée à la demande de l’intéressé(e), pour servir et valoir ce que de droit.","","Elle atteste uniquement de cet accompagnement et ne constitue ni une garantie d’admission, ni une garantie de bourse ou de visa."].join("\n")};
  if(type==="receipt")return{title:"Reçu de paiement",body:"Nous avons bien reçu de "+nm+" (identifiant "+id+") la somme indiquée ci-dessous."};
  return{title:"",body:""}}
 const SGIN='display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:400;text-align:start;text-justify:auto;letter-spacing:normal;word-spacing:normal;background:#fff';
@@ -1599,7 +1622,7 @@ function sgOpen(s){
  ov.addEventListener("click",e=>{if(e.target===ov||e.target.closest("[data-x]"))close()});
  ov.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
  g("sg_pd").value=new Date().toISOString().slice(0,10);
- const ty=g("sg_t"),fill=()=>{const t=ty.value,tp=sgTpl(t,s);g("sg_ti").value=tp.title;g("sg_b").value=tp.body;g("sg_fw").hidden=t!=="other";g("sg_rw").hidden=t!=="receipt";g("sg_bw").hidden=t==="other";g("sg_w").textContent="";g("sg_pf").value=t==="receipt"?"Honoraires de service - "+(s.country||""):""};
+ const ty=g("sg_t"),fill=()=>{const t=ty.value,tp=sgTpl(t,s);g("sg_ti").value=tp.title;g("sg_b").value=tp.body;g("sg_fw").hidden=t!=="other";g("sg_rw").hidden=t!=="receipt";g("sg_bw").hidden=t==="other";g("sg_w").textContent="";g("sg_pf").value=t==="receipt"?"Honoraires de service - "+sgFr(s.country):""};
  ty.onchange=()=>{ov.dataset.warn="";fill()};fill();
  let busy=false;
  g("sg_go").onclick=async()=>{
@@ -1617,7 +1640,7 @@ function sgOpen(s){
    const code=sgCode(),no=await sgNumber(db,t),ms=Date.now();
    let rows=null,amt="";
    if(t==="receipt"){amt=g("sg_am").value.trim();const pd=g("sg_pd").value;rows=[["Montant",amt],["Objet du paiement",g("sg_pf").value.trim()||"-"],["Mode de paiement",g("sg_pm").value.trim()||"-"],["Date du paiement",pd?sgDate(new Date(pd+"T12:00:00").getTime(),"fr-FR"):sgDate(ms,"fr-FR")]]}
-   const bytes=await sgBuild({src:t==="other"?new Uint8Array(await file.arrayBuffer()):null,srcName:file&&file.name,title,body,rows,no,code,ms,holder:s.name||"",sid:s.uid||"",country:s.country||"",signer:sn,role:sr});
+   const bytes=await sgBuild({src:t==="other"?new Uint8Array(await file.arrayBuffer()):null,srcName:file&&file.name,title,body,rows,no,code,ms,holder:s.name||"",words:sgWords(amt),sid:s.uid||"",country:sgFr(s.country),signer:sn,role:sr});
    const hash=await sgHex(bytes),b64=sgB64(bytes),CH=600000,n=Math.ceil(b64.length/CH);
    const b=db.batch();
    for(let i=0;i<n;i++)b.set(db.doc("students/"+s.fid+"/signedfiles/"+code+"_"+i),{code,i,n,d:b64.slice(i*CH,(i+1)*CH),at:ms});
