@@ -1497,7 +1497,7 @@ function sfBar(){if(!SFON()||st.role!=="admin")return"";
 /* ---- e-signed documents: signed PDF + QR code + public check page (campus-etu.com/verify) ---- */
 const SGN={},SGNL={};
 const SGON=()=>AUTH||window.__FSMOCK;
-const SGT={payslip:{p:"PAY"},agreement:{p:"AGR"},receipt:{p:"REC"},invoice:{p:"INV"},attest:{p:"ATT"},other:{p:"DOC"}};
+const SGT={collab:{p:"COL"},payslip:{p:"PAY"},agreement:{p:"AGR"},receipt:{p:"REC"},invoice:{p:"INV"},attest:{p:"ATT"},other:{p:"DOC"}};
 const SGURL="https://campus-etu.com/verify/";
 const sgLoadJs=u=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=u;s.onload=res;s.onerror=()=>rej(new Error("load "+u));document.head.appendChild(s)});
 async function sgLibs(){
@@ -1752,7 +1752,7 @@ function sgnCard(s){if(!s)return"";
    ============================================================ */
 const WKON=()=>AUTH||window.__FSMOCK;
 const WK={rec:null,list:[],tasks:[],earn:[],cl:[],det:{},ld:{}};window.__WK=WK;
-function wkReset(){WK.rec=null;WK.list=[];WK.tasks=[];WK.earn=[];WK.cl=[];WK.det={};WK.ld={};N.worker=[]}
+function wkReset(){WK.docs=undefined;WK.rec=null;WK.list=[];WK.tasks=[];WK.earn=[];WK.cl=[];WK.det={};WK.ld={};N.worker=[]}
 N.worker=[];
 const WKN=()=>(WK.rec&&WK.rec.name)||(CU&&CU.email)||"Worker";
 const wkLink=c=>"https://campus-etu.com/#/login?ref="+encodeURIComponent(c);
@@ -1800,10 +1800,22 @@ async function wkPayslip(w,e,p){
   b.set(db.doc("students/"+p+"/signedmeta/"+code),meta);b.set(db.doc("verify/"+code),{t:"payslip",no,nm:sgMask(w.name),ti:title,at:ms,h:hash,st:"valid",amt});
   b.update(db.doc("workers/"+p+"/earnings/"+e.id),{ps:{code,no,n}});await b.commit();
   if(Array.isArray(SGN[p]))SGN[p].unshift(meta);sgSave(bytes,sgFname(meta));await wkLoad(p);toast(q("Pay slip created",LANG))}catch(err){console.error(err);toast(q("Could not create the pay slip.",LANG),6000)}}
+async function wkAttest(w){
+ try{toast(q("Preparing…",LANG),60000);await sgLibs();const db=await getDB(),ms=Date.now(),code=sgCode(),no=await sgNumber(db,"collab"),sv=LS.get("ce_sgsigner")||{},sn=sv.n||"Mohammed Djalti-Benziane",sr=sv.r||"Fondateur et PDG de Campus \u00c9tudiant",title="Attestation de collaboration",since=sgDate(w.decidedAt||w.at||ms,"fr-FR");
+  const body="## Objet\nCampus \u00c9tudiant, agence de conseil \u00e9ducatif, atteste que "+w.name+", code collaborateur "+(w.ref||"-")+", collabore avec son \u00e9quipe en qualit\u00e9 de collaborateur depuis le "+since+".\n\nCette attestation est d\u00e9livr\u00e9e \u00e0 l\u2019int\u00e9ress\u00e9(e) pour servir et valoir ce que de droit.";
+  const bytes=await sgBuild({src:null,srcName:null,title,body,rows:null,no,code,ms,holder:w.name||"",rc:null,sid:w.ref||"",country:"",signer:sn,role:sr});
+  const hash=await sgHex(bytes),b64=sgB64(bytes),CH=600000,n=Math.ceil(b64.length/CH),b=db.batch();
+  for(let i=0;i<n;i++)b.set(db.doc("students/"+w.id+"/signedfiles/"+code+"_"+i),{code,i,n,d:b64.slice(i*CH,(i+1)*CH),at:ms});
+  const meta={code,no,type:"collab",title,at:ms,n,size:bytes.length,h:hash,st:"valid"};
+  b.set(db.doc("students/"+w.id+"/signedmeta/"+code),meta);b.set(db.doc("verify/"+code),{t:"collab",no,nm:sgMask(w.name),ti:title,at:ms,h:hash,st:"valid"});
+  await b.commit();if(Array.isArray(SGN[w.id]))SGN[w.id].unshift(meta);sgSave(bytes,sgFname(meta));toast(q("Certificate created",LANG))}catch(err){console.error(err);toast(q("Could not create the certificate.",LANG),6000)}}
+async function wkDocsLoad(){try{const db=await getDB(),sn=await db.collection("students/"+UID+"/signedmeta").get();WK.docs=sn.docs.map(x=>x.data()).filter(m=>m.st==="valid").sort((a,b)=>b.at-a.at)}catch(e){console.error(e);WK.docs=[]}softRender()}
 async function wkPsDl(uid,ps){try{toast(q("Preparing…",LANG),60000);const db=await getDB();let b="";for(let i=0;i<ps.n;i++){const sn=await db.doc("students/"+uid+"/signedfiles/"+ps.code+"_"+i).get();if(!sn.exists)throw new Error("missing");b+=sn.data().d}const u=atob(b),a=new Uint8Array(u.length);for(let i=0;i<u.length;i++)a[i]=u.charCodeAt(i);sgSave(a,"Fiche de paiement - "+ps.no+".pdf");toast(q("Downloaded",LANG))}catch(e){console.error(e);toast(q("Could not download the document.",LANG),6000)}}
 const wkFind=id=>[...(WK.earn||[]),...Object.values(WK.det).flatMap(x=>x.earn||[])].find(x=>x.id===id);
 const wkPsBtn=(e,p)=>e.s!=="paid"?"":e.ps?`<button class="btn s" data-wk="psdl" data-id="${esc(e.id)}" data-p="${esc(p)}">${q("Pay slip",LANG)}</button>`:(st.role==="admin"?`<button class="btn s" data-wk="psnew" data-id="${esc(e.id)}" data-p="${esc(p)}">${q("Create pay slip",LANG)}</button>`:"");
 async function wkAct(d,btn){
+ if(d.wk==="attest"){const w=WK.list.find(x=>x.id===d.id);if(w)wkAttest(w);return}
+ if(d.wk==="mydl"){const m=(WK.docs||[]).find(x=>x.code===d.id);if(m)wkPsDl(UID,m);return}
  if(d.wk==="psdl"){const e=wkFind(d.id);if(e&&e.ps)wkPsDl(d.p||UID,e.ps);return}
  if(d.wk==="psnew"){const e=wkFind(d.id),w=WK.list.find(x=>x.id===d.p);if(e&&w&&e.s==="paid"&&!e.ps)wkPayslip(w,e,d.p);return}
  if(d.wk==="epaid"&&d.v==="paid"){wkPick(d.p,d.id);return}
@@ -1837,9 +1849,10 @@ const wkSt=g=>g==="doing"?pill(q("In progress",LANG),"wr"):g==="done"?pill(q("Do
 const wkEmpty=t=>`<p class="mu" style="margin:0">${q(t,LANG)}</p>`;
 const wkSum=L=>{const o={};L.forEach(e=>{const k=e.cu||"DA";o[k]=o[k]||{due:0,paid:0};o[k][e.s==="paid"?"paid":"due"]+=+e.a||0});return o};
 const wkSumTxt=(o,k)=>Object.keys(o).map(c=>wkMoney(o[c][k],c)).join(" + ")||wkMoney(0,"DA");
+const wkDocsCard=()=>{if(!AUTH)return"";if(WK.docs===undefined){WK.docs=null;wkDocsLoad()}const L=WK.docs||[];return `<div class="card"><h2>${q("My documents",LANG)}</h2>${L.length?L.map(m=>`<div class="row"><div><b>${esc(m.title)}</b><div class="mu" style="font-size:.82rem">${esc(m.no)} · ${esc(sgDate(m.at))}</div></div><button class="btn s" data-wk="mydl" data-id="${esc(m.code)}">${q("Download",LANG)}</button></div>`).join(""):wkEmpty("No documents yet.")}</div>`};
 V.wk_home=wkGuard(function(){const r=WK.rec,open=WK.tasks.filter(t=>t.st!=="done").length,sm=wkSum(WK.earn),link=wkLink(r.ref||"");
  return head(q("Welcome",LANG)+", "+esc(r.name||""),q("Your Campus Étudiant worker dashboard.",LANG))+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px"><div class="card"><div class="mu">${q("My students",LANG)}</div><h2 style="margin:6px 0 0">${WK.cl.length}</h2></div><div class="card"><div class="mu">${q("Open tasks",LANG)}</div><h2 style="margin:6px 0 0">${open}</h2></div><div class="card"><div class="mu">${q("To be paid",LANG)}</div><h2 style="margin:6px 0 0">${esc(wkSumTxt(sm,"due"))}</h2></div></div>
- <div class="card"><h2>${q("Your referral link",LANG)}</h2><p class="mu" style="margin-top:0">${q("Share this link. Students who sign up with it are linked to you.",LANG)}</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><code dir="ltr" style="word-break:break-all">${esc(link)}</code><button class="btn s" data-wk="copy" data-v="${esc(link)}">${q("Copy",LANG)}</button></div><p class="mu" style="margin-bottom:0">${q("Your code",LANG)}: <b>${esc(r.ref||"")}</b></p></div>`});
+ <div class="card"><h2>${q("Your referral link",LANG)}</h2><p class="mu" style="margin-top:0">${q("Share this link. Students who sign up with it are linked to you.",LANG)}</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><code dir="ltr" style="word-break:break-all">${esc(link)}</code><button class="btn s" data-wk="copy" data-v="${esc(link)}">${q("Copy",LANG)}</button></div><p class="mu" style="margin-bottom:0">${q("Your code",LANG)}: <b>${esc(r.ref||"")}</b></p></div>${wkDocsCard()}`});
 V.wk_students=wkGuard(function(){return head(q("My students",LANG),q("Students who signed up with your link or were linked to you by the team.",LANG))+`<div class="card">${WK.cl.length?WK.cl.slice().sort((a,b)=>String(a.n).localeCompare(String(b.n))).map(c=>`<div class="row"><div><b>${esc(c.n||"-")}</b><div class="mu" style="font-size:.82rem">${esc([c.sid,c.c,c.lv].filter(Boolean).join(" · "))}</div></div>${c.g?pill(c.g,"wr"):""}</div>`).join(""):wkEmpty("No students yet.")}</div>`});
 V.wk_tasks=wkGuard(function(){const L=WK.tasks.slice().sort((a,b)=>(a.st==="done")-(b.st==="done")||String(a.due||"~").localeCompare(String(b.due||"~")));
  return head(q("Tasks",LANG),q("Tasks assigned to you by the team. Update their status as you go.",LANG))+`<div class="card">${L.length?L.map(t=>`<div class="row"><div><b>${esc(t.t)}</b>${t.due?`<div class="mu" style="font-size:.82rem">${q("Due",LANG)}: ${esc(t.due)}</div>`:""}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${wkSt(t.st)}<button class="btn s" data-wk="tnext" data-id="${esc(t.id)}">${q(t.st==="todo"?"Start":t.st==="doing"?"Mark done":"Reopen",LANG)}</button></div></div>`).join(""):wkEmpty("No tasks yet.")}</div>`});
@@ -1870,7 +1883,7 @@ V.workers=function(){if(st.role!=="admin")return"";
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px"><div class="f" style="margin:0;flex:1;min-width:200px"><label for="wt_t">${q("New task",LANG)}</label><input id="wt_t"></div><div class="f" style="margin:0"><label for="wt_d">${q("Due",LANG)}</label><input id="wt_d" type="date"></div><button class="btn p s" data-wk="tadd" data-id="${esc(w.id)}">${q("Add task",LANG)}</button></div>
   <h3 style="margin-top:22px">${q("Earnings",LANG)}</h3><p class="mu" style="margin-top:0">${q("To be paid",LANG)}: <b>${esc(wkSumTxt(sm,"due"))}</b> · ${q("Already paid",LANG)}: <b>${esc(wkSumTxt(sm,"paid"))}</b></p>${D.earn.length?D.earn.map(e=>`<div class="row"><div><b>${esc(e.l)}</b><div class="mu" style="font-size:.82rem">${esc(wkDt(e.at))}</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(wkMoney(e.a,e.cu))}</b>${pill(q(e.s==="paid"?"Paid":"Due",LANG),e.s==="paid"?"ok":"wr")}${e.rc?`<button class="btn s" data-wk="ercv" data-id="${esc(e.id)}">${q("Receipt",LANG)}</button>`:""}${wkPsBtn(e,w.id)}<button class="btn s" data-wk="epaid" data-id="${esc(e.id)}" data-p="${esc(w.id)}" data-v="${e.s==="paid"?"due":"paid"}">${q(e.s==="paid"?"Mark as due":"Upload receipt and mark as paid",LANG)}</button><button class="btn s" data-wk="edel" data-id="${esc(e.id)}" data-p="${esc(w.id)}">${q("Delete",LANG)}</button></div></div>`).join(""):wkEmpty("No earnings yet.")}
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${WKSUG.map(t=>`<button type="button" class="btn s" data-wk="sug" data-v="${esc(q(t,LANG))}" style="font-size:.8rem;padding:5px 11px">${esc(q(t,LANG))}</button>`).join("")}</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0;flex:1;min-width:200px"><label for="we_l">${q("Description",LANG)}</label><input id="we_l"></div><div class="f" style="margin:0;width:130px"><label for="we_a">${q("Amount",LANG)}</label><input id="we_a" inputmode="decimal"></div><div class="f" style="margin:0"><label for="we_c">${q("Currency",LANG)}</label><select id="we_c"><option>DA</option><option>EUR</option></select></div><button class="btn p s" data-wk="eadd" data-id="${esc(w.id)}">${q("Add",LANG)}</button></div>
-  <p style="margin:22px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn s" data-wk="revoke" data-id="${esc(w.id)}">${q("Remove access",LANG)}</button><button class="btn s" data-wk="wdel" data-id="${esc(w.id)}">${q("Delete collaborator",LANG)}</button></p></div>`}
+  <p style="margin:22px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn s" data-wk="attest" data-id="${esc(w.id)}">${q("Create collaboration certificate",LANG)}</button><button class="btn s" data-wk="revoke" data-id="${esc(w.id)}">${q("Remove access",LANG)}</button><button class="btn s" data-wk="wdel" data-id="${esc(w.id)}">${q("Delete collaborator",LANG)}</button></p></div>`}
  if(X.length)h+=`<div class="card"><h2>${q("Rejected or removed",LANG)}</h2>${X.map(w=>`<div class="row"><div>${who(w)}</div><div style="display:flex;gap:8px"><button class="btn s" data-wk="ok" data-id="${esc(w.id)}">${q("Approve",LANG)}</button><button class="btn s" data-wk="wdel" data-id="${esc(w.id)}">${q("Delete",LANG)}</button></div></div>`).join("")}</div>`;
  return h};
 
@@ -1985,6 +1998,11 @@ const DICT=[
 ["Click again to delete forever", "Cliquez encore pour supprimer définitivement", "اضغط مجددًا للحذف نهائيًا"],
 ["Document deleted", "Document supprimé", "تم حذف المستند"],
 ["Could not delete the document", "Impossible de supprimer le document", "تعذّر حذف المستند"],
+["Create collaboration certificate", "Créer l’attestation de collaboration", "إنشاء شهادة التعاون"],
+["Certificate created", "Attestation créée", "تم إنشاء الشهادة"],
+["Could not create the certificate.", "Impossible de créer l’attestation.", "تعذّر إنشاء الشهادة."],
+["My documents", "Mes documents", "مستنداتي"],
+["No documents yet.", "Aucun document pour l’instant.", "لا توجد مستندات بعد."],
 ["Pay slip", "Fiche de paie", "قسيمة الدفع"],
 ["Create pay slip", "Créer la fiche de paie", "إنشاء قسيمة الدفع"],
 ["Pay slip created", "Fiche de paie créée", "تم إنشاء قسيمة الدفع"],
