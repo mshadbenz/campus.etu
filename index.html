@@ -1099,7 +1099,8 @@ const pill=(x,k)=>`<span class="pill ${k||""}">${esc(x)}</span>`;
 function saveFail(m){try{console.warn(m)}catch(_){}window.__lastFail=String(m).replace("NOT SAVED: ","").slice(0,300);const e=document.getElementById("bld");if(e)e.textContent=nowTxt();return;const old=document.getElementById("sfail");old&&old.remove();const d=document.createElement("div");d.id="sfail";d.setAttribute("role","alert");d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:300;background:#b3261e;color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:600";d.innerHTML=`<span>⚠ ${esc(m)}</span><button type="button" style="border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer">OK</button>`;d.querySelector("button").onclick=()=>d.remove();document.body.appendChild(d)}
 function toast(m,ms){const t=$("#t");t.innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.x);toast.x=setTimeout(()=>t.innerHTML="",ms||2600)}
 const seenMap=()=>{if(!AUTH||!UID)return{};const m=LS.get("ce_seen_"+UID)||{};if(!m.applications){const o=LS.get("ce_apps_"+UID);if(o)m.applications=o}return m};
-function tabIds(role,k){if(role==="student")return k==="messages"?me().msgs.filter(m=>m.f==="team"&&!m.r).map(m=>"m"+m.id):[];
+function tabIds(role,k){if(role==="student")return k==="messages"?me().msgs.filter(m=>m.f==="team"&&!m.r).map(m=>"m"+m.id):[];if(role==="worker")return[];
+ if(k==="workers")return WK.list.filter(w=>w.status==="pending").map(w=>"w"+w.id);
  if(k==="students")return S.filter(x=>x.delReq).map(x=>"d"+(x.fid||x.id));
  if(k==="applications")return Object.keys(APPS).filter(e=>{const x=S.find(y=>y.fid&&eid(y.email)===e);return!x||!x.uid});
  if(k==="reviews")return S.flatMap(s=>s.docs.filter(d=>d.s==="uploaded").map(d=>s.id+"|"+d.k+"|"+(d.f||"")));
@@ -1108,8 +1109,9 @@ function tabIds(role,k){if(role==="student")return k==="messages"?me().msgs.filt
 function newIds(role,k){const sn=seenMap()[k]||{};return tabIds(role,k).filter(i=>!sn[i])}
 function markApps(){if(!AUTH||!UID)return;const k=st.tab==="appview"?"applications":st.tab==="profile"?"students":st.tab,ids=tabIds(st.role,k);if(!ids.length)return;const m=seenMap(),c=m[k]||{};let ch=0;ids.forEach(i=>{if(!c[i]){c[i]=1;ch=1}});if(ch){m[k]=c;LS.set("ce_seen_"+UID,m)}}
 const unread=s=>s.msgs.filter(m=>m.f==="team"&&!m.r).length;
-const TABS={student:[["overview","Overview"],["application","My application"],["documents","Documents"],["deadlines","Deadlines"],["messages","Messages"],["payments","Payments & agreement"],["services","Services"],["appointments","Appointments"],["uni","University applications"]],
- admin:[["home","Home"],["students","Students"],["applications","Applications"],["reviews","Document reviews"],["uni","University applications"],["messages","Messages"],["payments","Payments"],["services","Service orders"],["appointments","Appointments"],["notes","Team notes"],["summary","Student summary"],["activity","Activity log"],["income","Payment tracker"]]};
+const TABS={student:[["overview","Overview"],["application","My application"],["documents","Documents"],["deadlines","Deadlines"],["messages","Messages"],["payments","Payments & agreement"],["services","Services"],["appointments","Appointments"],["uni","University applications"],["collab","Collaborate"]],
+ admin:[["home","Home"],["students","Students"],["workers","Workers"],["applications","Applications"],["reviews","Document reviews"],["uni","University applications"],["messages","Messages"],["payments","Payments"],["services","Service orders"],["appointments","Appointments"],["notes","Team notes"],["summary","Student summary"],["activity","Activity log"],["income","Payment tracker"]],
+ worker:[["wk_home","Overview"],["wk_students","My students"],["wk_tasks","Tasks"],["wk_earn","Earnings"],["wk_profile","Profile"]]};
 function openCrop(im,done){const C=300,D=260,prev=document.activeElement,m=document.createElement("div");m.className="gate";let ox=0,oy=0,z=1,drag=null;
  m.innerHTML=`<div class="gc" role="dialog" aria-modal="true" aria-labelledby="ct" style="max-width:380px"><h2 id="ct">Crop your picture</h2><p class="mu" style="font-size:.88rem">Drag to reposition, use the slider to zoom.</p><canvas id="cc" width="${C}" height="${C}" tabindex="0" aria-label="Crop area" style="width:100%;max-width:${C}px;border-radius:14px;touch-action:none;cursor:grab;background:#000"></canvas><div class="f" style="margin:14px auto 0;max-width:${C}px;text-align:start"><label for="cz">Zoom</label><input id="cz" type="range" min="1" max="3" step="0.01" value="1" style="padding:0"></div><div style="display:flex;gap:10px;justify-content:center;margin-top:16px"><button class="btn" type="button" data-cx>Cancel</button><button class="btn p" type="button" data-cok>Save picture</button></div></div>`;
  const cv=m.querySelector("#cc"),cx=cv.getContext("2d"),sc=()=>D/Math.min(im.width,im.height)*z;
@@ -1121,9 +1123,9 @@ function openCrop(im,done){const C=300,D=260,prev=document.activeElement,m=docum
  m.querySelector("[data-cx]").addEventListener("click",close);
  m.querySelector("[data-cok]").addEventListener("click",()=>{const o=document.createElement("canvas"),k=256/D,w=im.width*sc(),h=im.height*sc();o.width=o.height=256;const c=o.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,256,256);c.drawImage(im,((C/2+ox-w/2)-(C-D)/2)*k,((C/2+oy-h/2)-(C-D)/2)*k,w*k,h*k);const url=o.toDataURL("image/jpeg",.88);close();done(url)});
  R.appendChild(m);document.body.style.overflow="hidden";document.addEventListener("keydown",esc);draw();cv.focus()}
-function acct(){const stu=st.role==="student",u=me();
- $("#aw").innerHTML=`<button class="acct" data-acc aria-label="Account" aria-expanded="${st.acc}">${stu&&u.photo?`<img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover">`:`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`}</button>`+(st.acc?`<div class="bpanel apn" role="region" aria-label="Account"><div class="bph">${av(stu?u:{name:"Campus Etudiant"},40)}<div><b>${stu?esc(u.name):"Admin team"}</b>${stu?`<div class="mu" style="font-size:.78rem">${esc(u.email)}</div>`:""}</div></div>${stu?`<button class="bi" data-as>Account settings</button>`:""}${stu?"":`<button class="bi" data-t="settings">${q("Admin settings",LANG)}</button>`}<button class="bi" data-lo>Log out</button></div>`:"")}
-function nav(){$("#hdt").textContent=st.role==="admin"?"Admin portal":"Student portal";$("#prof").innerHTML=st.role==="admin"?`${av({name:"Campus Etudiant"},44)}<div><b>Admin team</b></div>`:`${av(me(),44)}<div><b>${esc(me().name)}</b>${me().uid?`<small>${esc(me().uid)}</small>`:""}</div>`;
+function acct(){const stu=st.role==="student",wk=st.role==="worker",u=me()||{};
+ $("#aw").innerHTML=`<button class="acct" data-acc aria-label="Account" aria-expanded="${st.acc}">${stu&&u.photo?`<img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover">`:`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`}</button>`+(st.acc?`<div class="bpanel apn" role="region" aria-label="Account"><div class="bph">${av(stu?u:wk?{name:WKN()}:{name:"Campus Etudiant"},40)}<div><b>${stu?esc(u.name):wk?esc(WKN()):"Admin team"}</b>${stu?`<div class="mu" style="font-size:.78rem">${esc(u.email)}</div>`:""}</div></div>${stu?`<button class="bi" data-as>Account settings</button>`:""}${stu||wk?"":`<button class="bi" data-t="settings">${q("Admin settings",LANG)}</button>`}<button class="bi" data-lo>Log out</button></div>`:"")}
+function nav(){$("#hdt").textContent=st.role==="admin"?"Admin portal":st.role==="worker"?"Worker portal":"Student portal";$("#prof").innerHTML=st.role==="worker"?wkProf():st.role==="admin"?`${av({name:"Campus Etudiant"},44)}<div><b>Admin team</b></div>`:`${av(me(),44)}<div><b>${esc(me().name)}</b>${me().uid?`<small>${esc(me().uid)}</small>`:""}</div>`;
  $("#nav").innerHTML=TABS[st.role].filter(t=>t[0]!=="income"||isOwner()).map(([k,l])=>{let n=newIds(st.role,k).length;
  n=Math.max(n,N[st.role].filter(x=>x.tab===k&&!x.s).length);return `<button class="nav ${st.tab===k||(k==="students"&&st.tab==="profile")||(k==="applications"&&st.tab==="appview")?"on":""}" data-t="${k}">${l}${n?`<span class="n">${n}</span>`:""}</button>`}).join("")}
 function inclCard(s){if(typeof PACKS==="undefined"||typeof DEST==="undefined")return"";const dd=DEST.find(x=>x.n===s.country);if(!dd)return"";const k=PACKS.find(x=>x.id===dd.id)||{},l=k.incl||(typeof INCL!=="undefined"?INCL:[]);if(!l.length)return"";return `<div class="card"><h2>Included in your package</h2><div class="mu" style="margin:-6px 0 10px">${dd.f} ${esc(s.country)}</div><ul class="ticks">${l.map(x=>`<li>${x}</li>`).join("")}</ul>${k.special?`<div class="mu" style="margin-top:12px;font-weight:700">★ ${k.special}</div>`:""}</div>`}
@@ -1737,9 +1739,106 @@ function sgnCard(s){if(!s)return"";
  const l=SGN[s.fid],adm=st.role==="admin";
  const list=l===undefined?`<p class="mu" style="margin:0">…</p>`:l==="err"?`<p class="mu" style="margin:0">${q("Could not load the signed documents.",LANG)}</p>`:l.length?l.map(m=>`<div class="row"><div><b>${esc(m.title)}</b><div class="mu" style="font-size:.82rem">${esc(m.no)} · ${esc(sgDate(m.at))} · ${esc(m.code)}</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${pill(m.st==="valid"?"Valid":"Revoked",m.st==="valid"?"ok":"bd")}${adm||m.st==="valid"?`<button class="btn s" data-sgdl="${esc(m.code)}">${q("Download",LANG)}</button>`:""}${adm&&m.st==="valid"?`<button class="btn s" data-sgrv="${esc(m.code)}">${q("Revoke",LANG)}</button>`:""}${adm?`<button class="btn s" data-sgdel="${esc(m.code)}">${q("Delete",LANG)}</button>`:""}</div></div>`).join(""):`<p class="mu" style="margin:0">${q("No signed documents yet.",LANG)}</p>`;
  return `<div class="card" id="sgc"><h2>${q("Signed documents",LANG)}</h2><p class="mu" style="margin-top:0">${q("Documents issued by Campus Étudiant and signed electronically. Scan the QR code on a document, or enter its code at campus-etu.com/verify, to check that it is genuine.",LANG)}</p>${list}${adm?`<p style="margin:14px 0 0"><button class="btn p s" data-sgnew>${q("Create a signed document",LANG)}</button></p>`:""}</div>`}
+/* ============================================================
+   WORKERS (team members). A signed-in user asks to collaborate (workers/{uid},
+   status pending). The admin approves; the user then gets the Worker dashboard.
+   workers/{uid}/tasks, /earnings, /clients are written by the admin only
+   (the worker can only change the status of a task).
+   ============================================================ */
+const WKON=()=>AUTH||window.__FSMOCK;
+const WK={rec:null,list:[],tasks:[],earn:[],cl:[],det:{},ld:{}};window.__WK=WK;
+function wkReset(){WK.rec=null;WK.list=[];WK.tasks=[];WK.earn=[];WK.cl=[];WK.det={};WK.ld={};N.worker=[]}
+N.worker=[];
+const WKN=()=>(WK.rec&&WK.rec.name)||(CU&&CU.email)||"Worker";
+const wkLink=c=>"https://campus-etu.com/#/login?ref="+encodeURIComponent(c);
+const wkDt=ms=>ms?new Date(ms).toLocaleDateString(apLoc()):"";
+const wkMoney=(a,cu)=>(Math.round((+a||0)*100)/100).toLocaleString(LANG==="fr"?"fr-FR":LANG==="ar"?"ar-DZ-u-nu-latn":"en-GB")+" "+(cu||"DA");
+const wkF=(id,l,v,t)=>`<div class="f"><label for="${id}">${l}</label><input id="${id}" type="${t||"text"}" value="${esc(v||"")}"></div>`;
+const wkV=id=>(($("#"+id)||{}).value||"").trim();
+const wkPill=s=>pill(q(s==="approved"?"Approved":s==="rejected"?"Rejected":"Pending",LANG),s==="approved"?"ok":s==="rejected"?"bd":"wr");
+function wkProf(){return `${av({name:WKN()},44)}<div><b>${esc(WKN())}</b>${WK.rec&&WK.rec.ref?`<small>${esc(WK.rec.ref)}</small>`:""}</div>`}
+(function wkCapRef(){const f=()=>{try{const m=(location.hash+location.search).match(/[?&]ref=([A-Za-z0-9-]{3,20})/);if(m)localStorage.setItem("ce_ref",m[1].toUpperCase())}catch(_){}};f();addEventListener("hashchange",f)})();
+const wkRefGet=()=>{try{return localStorage.getItem("ce_ref")||""}catch(_){return""}};
+function wkCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";for(;;){const c="W-"+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>a[x%a.length]).join("");if(!WK.list.some(w=>w.ref===c))return c}}
+async function wkCheck(u){if(!AUTH||st.role!=="student")return;try{const db=await getDB(),sn=await db.doc("workers/"+u.uid).get();if(sn.exists&&sn.data().status==="approved"){st.role="worker";st.tab=TABS.worker[0][0]}}catch(e){console.error(e)}}
+async function wkLive(db,u){
+ await new Promise(res=>{let f=true;UNS.push(db.doc("workers/"+u.uid).onSnapshot(sn=>{WK.rec=sn.exists?{id:sn.id,...sn.data()}:null;if(f){f=false;res()}else softRender()},()=>{if(f){f=false;res()}}))});
+ const sub=(p,k)=>UNS.push(db.collection("workers/"+u.uid+"/"+p).onSnapshot(r=>{WK[k]=r.docs.map(x=>({id:x.id,...x.data()}));softRender()},()=>{}));
+ sub("tasks","tasks");sub("earnings","earn");sub("clients","cl")}
+function wkWatch(db,u){
+ if(st.role==="student")UNS.push(db.doc("workers/"+u.uid).onSnapshot(sn=>{WK.rec=sn.exists?{id:sn.id,...sn.data()}:null;softRender()},()=>{}));
+ if(st.role==="admin")UNS.push(db.collection("workers").onSnapshot(r=>{WK.list=r.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(b.at||0)-(a.at||0));mkN();softRender()},()=>{}))}
+async function wkEnter(){const u=CU;if(!u)return;try{stopLive();st.role="worker";await liveInit(u);st.tab=TABS.worker[0][0];render()}catch(e){console.error(e);toast(q("Could not open the worker dashboard.",LANG),6000)}}
+async function wkLoad(uid){try{const db=await getDB(),g=async p=>(await db.collection("workers/"+uid+"/"+p).get()).docs.map(x=>({id:x.id,...x.data()})),d=(a,b)=>(b.at||0)-(a.at||0);WK.det[uid]={tasks:(await g("tasks")).sort(d),earn:(await g("earnings")).sort(d),cl:(await g("clients")).sort(d)};softRender()}catch(e){console.error(e);delete WK.ld[uid];toast(q("Could not load.",LANG),5000)}}
+async function wkSync(w){const db=await getDB(),sn=await db.collection("students").where("refBy","==",w.ref).get(),b=db.batch();let n=0;
+ sn.docs.forEach(x=>{const d=typeof x.data==="function"?x.data():x.data,id=x.id||d.__id,L=stagesFor({country:d.country});n++;b.set(db.doc("workers/"+w.id+"/clients/"+id),{n:d.name||"",sid:d.uid||"",c:d.country||"",lv:d.level||"",g:String(L[d.stage||0]||L[0]||""),at:d.createdAt||0,t:Date.now()})});
+ await b.commit();return n}
+async function wkAct(d,btn){
+ const db=await getDB(),id=d.id,w=WK.list.find(x=>x.id===id)||WK.rec,two=t=>{if(btn.dataset.cf!=="1"){btn.dataset.cf="1";const o=btn.textContent;btn.textContent=q("Click again to confirm",LANG);setTimeout(()=>{if(btn.isConnected){btn.dataset.cf="";btn.textContent=o}},4000);return false}return true};
+ try{
+ switch(d.wk){
+  case"apply":{const name=wkV("wk_n"),phone=wkV("wk_p"),city=wkV("wk_c"),msg=wkV("wk_m"),er=$("#wk_e");
+   if(name.length<2||msg.length<10){er.textContent=q("Enter your name and a short message (at least 10 characters).",LANG);return}
+   const rec={uid:UID,email:(CU&&CU.email)||"",name,phone,city,msg,status:"pending",at:Date.now()};await db.doc("workers/"+UID).set(rec);WK.rec={id:UID,...rec};toast(q("Request sent",LANG));render();return}
+  case"again":{await db.doc("workers/"+UID).delete();WK.rec=null;render();return}
+  case"enter":return wkEnter();
+  case"copy":{try{await navigator.clipboard.writeText(d.v)}catch(_){}toast(q("Copied",LANG));return}
+  case"ok":case"no":{if(!w)return;const upd={status:d.wk==="ok"?"approved":"rejected",decidedAt:Date.now()};if(d.wk==="ok"&&!w.ref)upd.ref=wkCode();await db.doc("workers/"+id).update(upd);Object.assign(w,upd);toast(q(d.wk==="ok"?"Worker approved":"Request rejected",LANG));render();return}
+  case"open":{st.wsel=st.wsel===id?null:id;render();return}
+  case"revoke":{if(!two())return;await db.doc("workers/"+id).update({status:"rejected",decidedAt:Date.now()});w.status="rejected";st.wsel=null;toast(q("Access removed",LANG));render();return}
+  case"sync":{const n=await wkSync(w);await wkLoad(id);toast(q("Students synced",LANG)+": "+n);return}
+  case"link":{const f=$("#wk_ls").value;if(!f)return;await db.doc("students/"+f).update({refBy:w.ref});await wkSync(w);await wkLoad(id);toast(q("Student linked",LANG));return}
+  case"tadd":{const t=wkV("wt_t"),due=wkV("wt_d");if(!t)return;await db.doc("workers/"+id+"/tasks/"+gid()).set({t,due,st:"todo",at:Date.now()});await wkLoad(id);toast(q("Task added",LANG));return}
+  case"tdel":{if(!two())return;await db.doc("workers/"+d.p+"/tasks/"+id).delete();await wkLoad(d.p);return}
+  case"tnext":{const t=WK.tasks.find(x=>x.id===id);if(!t)return;const n=t.st==="todo"?"doing":t.st==="doing"?"done":"todo";await db.doc("workers/"+UID+"/tasks/"+id).update({st:n,sat:Date.now()});t.st=n;render();return}
+  case"eadd":{const l=wkV("we_l"),a=parseFloat(wkV("we_a").replace(",","."));if(!l||!(a>0))return;await db.doc("workers/"+id+"/earnings/"+gid()).set({l,a,cu:$("#we_c").value||"DA",s:"due",at:Date.now()});await wkLoad(id);toast(q("Amount added",LANG));return}
+  case"epaid":{await db.doc("workers/"+d.p+"/earnings/"+id).update({s:d.v,pat:Date.now()});await wkLoad(d.p);return}
+  case"edel":{if(!two())return;await db.doc("workers/"+d.p+"/earnings/"+id).delete();await wkLoad(d.p);return}
+  case"save":{const name=wkV("wp_n"),phone=wkV("wp_p"),city=wkV("wp_c");if(name.length<2)return;await db.doc("workers/"+UID).update({name,phone,city});Object.assign(WK.rec,{name,phone,city});toast(q("Saved",LANG));render();return}
+ }}catch(e){console.error(e);toast(q("Something went wrong. Please try again.",LANG),6000)}}
+const wkGuard=f=>function(){if(!AUTH&&!WK.rec&&!window.__FSMOCK)WK.rec={name:"Demo worker",status:"approved",ref:"W-DEMO1",email:"worker@example.com"};if(!(WK.rec&&WK.rec.status==="approved"))return head(q("Access",LANG),q("Your worker access is not active. Contact the team.",LANG));return f()};
+const wkSt=g=>g==="doing"?pill(q("In progress",LANG),"wr"):g==="done"?pill(q("Done",LANG),"ok"):pill(q("To do",LANG),"");
+const wkEmpty=t=>`<p class="mu" style="margin:0">${q(t,LANG)}</p>`;
+const wkSum=L=>{const o={};L.forEach(e=>{const k=e.cu||"DA";o[k]=o[k]||{due:0,paid:0};o[k][e.s==="paid"?"paid":"due"]+=+e.a||0});return o};
+const wkSumTxt=(o,k)=>Object.keys(o).map(c=>wkMoney(o[c][k],c)).join(" + ")||wkMoney(0,"DA");
+V.wk_home=wkGuard(function(){const r=WK.rec,open=WK.tasks.filter(t=>t.st!=="done").length,sm=wkSum(WK.earn),link=wkLink(r.ref||"");
+ return head(q("Welcome",LANG)+", "+esc(r.name||""),q("Your Campus Étudiant worker dashboard.",LANG))+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px"><div class="card"><div class="mu">${q("My students",LANG)}</div><h2 style="margin:6px 0 0">${WK.cl.length}</h2></div><div class="card"><div class="mu">${q("Open tasks",LANG)}</div><h2 style="margin:6px 0 0">${open}</h2></div><div class="card"><div class="mu">${q("To be paid",LANG)}</div><h2 style="margin:6px 0 0">${esc(wkSumTxt(sm,"due"))}</h2></div></div>
+ <div class="card"><h2>${q("Your referral link",LANG)}</h2><p class="mu" style="margin-top:0">${q("Share this link. Students who sign up with it are linked to you.",LANG)}</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><code dir="ltr" style="word-break:break-all">${esc(link)}</code><button class="btn s" data-wk="copy" data-v="${esc(link)}">${q("Copy",LANG)}</button></div><p class="mu" style="margin-bottom:0">${q("Your code",LANG)}: <b>${esc(r.ref||"")}</b></p></div>`});
+V.wk_students=wkGuard(function(){return head(q("My students",LANG),q("Students who signed up with your link or were linked to you by the team.",LANG))+`<div class="card">${WK.cl.length?WK.cl.slice().sort((a,b)=>String(a.n).localeCompare(String(b.n))).map(c=>`<div class="row"><div><b>${esc(c.n||"-")}</b><div class="mu" style="font-size:.82rem">${esc([c.sid,c.c,c.lv].filter(Boolean).join(" · "))}</div></div>${c.g?pill(c.g,"wr"):""}</div>`).join(""):wkEmpty("No students yet.")}</div>`});
+V.wk_tasks=wkGuard(function(){const L=WK.tasks.slice().sort((a,b)=>(a.st==="done")-(b.st==="done")||String(a.due||"~").localeCompare(String(b.due||"~")));
+ return head(q("Tasks",LANG),q("Tasks assigned to you by the team. Update their status as you go.",LANG))+`<div class="card">${L.length?L.map(t=>`<div class="row"><div><b>${esc(t.t)}</b>${t.due?`<div class="mu" style="font-size:.82rem">${q("Due",LANG)}: ${esc(t.due)}</div>`:""}</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${wkSt(t.st)}<button class="btn s" data-wk="tnext" data-id="${esc(t.id)}">${q(t.st==="todo"?"Start":t.st==="doing"?"Mark done":"Reopen",LANG)}</button></div></div>`).join(""):wkEmpty("No tasks yet.")}</div>`});
+V.wk_earn=wkGuard(function(){const L=WK.earn.slice().sort((a,b)=>(b.at||0)-(a.at||0)),sm=wkSum(L);
+ return head(q("Earnings",LANG),q("Amounts the team owes you and what was already paid.",LANG))+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px"><div class="card"><div class="mu">${q("To be paid",LANG)}</div><h2 style="margin:6px 0 0">${esc(wkSumTxt(sm,"due"))}</h2></div><div class="card"><div class="mu">${q("Already paid",LANG)}</div><h2 style="margin:6px 0 0">${esc(wkSumTxt(sm,"paid"))}</h2></div></div><div class="card">${L.length?L.map(e=>`<div class="row"><div><b>${esc(e.l)}</b><div class="mu" style="font-size:.82rem">${esc(wkDt(e.at))}</div></div><div style="display:flex;gap:8px;align-items:center"><b>${esc(wkMoney(e.a,e.cu))}</b>${pill(q(e.s==="paid"?"Paid":"Due",LANG),e.s==="paid"?"ok":"wr")}</div></div>`).join(""):wkEmpty("No earnings yet.")}</div>`});
+V.wk_profile=wkGuard(function(){const r=WK.rec;return head(q("Profile",LANG),q("Your details. The team sees changes right away.",LANG))+`<div class="card"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:720px">${wkF("wp_n",q("Full name",LANG),r.name)}${wkF("wp_p",q("Phone / WhatsApp",LANG),r.phone)}${wkF("wp_c",q("City",LANG),r.city)}<div class="f"><label>${q("Email",LANG)}</label><input value="${esc(r.email||"")}" disabled></div></div><p style="margin:14px 0 0"><button class="btn p s" data-wk="save">${q("Save",LANG)}</button></p></div>`});
+V.collab=function(){const r=WK.rec,s=me()||{};
+ const body=!WKON()?wkEmpty("Available on the live site."):!r?`<h2>${q("Send a request",LANG)}</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:720px">${wkF("wk_n",q("Full name",LANG),s.name)}${wkF("wk_p",q("Phone / WhatsApp",LANG),s.phone)}${wkF("wk_c",q("City",LANG),s.city)}</div><div class="f" style="max-width:720px"><label for="wk_m">${q("Why do you want to collaborate with us?",LANG)}</label><textarea id="wk_m" rows="4"></textarea></div><p id="wk_e" class="mu" role="alert" style="color:#B5352D;margin:6px 0"></p><button class="btn p" data-wk="apply">${q("Send my request",LANG)}</button>`
+  :r.status==="approved"?`<h2>${q("Your request was approved",LANG)} ${wkPill("approved")}</h2><p class="mu">${q("You now have access to the worker dashboard.",LANG)}</p><button class="btn p" data-wk="enter">${q("Open the worker dashboard",LANG)}</button>`
+  :r.status==="rejected"?`<h2>${q("Your request was not accepted",LANG)} ${wkPill("rejected")}</h2><p class="mu">${q("You can send a new request.",LANG)}</p><button class="btn s" data-wk="again">${q("Apply again",LANG)}</button>`
+  :`<h2>${q("Request received",LANG)} ${wkPill("pending")}</h2><p class="mu" style="margin-bottom:0">${q("We will review your request and you will see the answer here.",LANG)}${r.at?" · "+esc(wkDt(r.at)):""}</p>`;
+ return head(q("Collaborate with us",LANG),q("Want to work with Campus Étudiant? Send a request. If it is approved you get a dashboard for team members.",LANG))+`<div class="card">${body}</div>`};
+V.workers=function(){if(st.role!=="admin")return"";
+ if(!WKON())return head(q("Workers",LANG),"")+`<div class="card">${wkEmpty("Available on the live site.")}</div>`;
+ const L=WK.list,P=L.filter(w=>w.status==="pending"),A=L.filter(w=>w.status==="approved"),X=L.filter(w=>w.status==="rejected");
+ const who=w=>`<b>${esc(w.name||"-")}</b><div class="mu" style="font-size:.82rem">${esc([w.email,w.phone,w.city].filter(Boolean).join(" · "))}</div>`;
+ let h=head(q("Workers",LANG),q("Requests to collaborate and the team members who work with us.",LANG));
+ h+=`<div class="card"><h2>${q("Requests",LANG)}</h2>${P.length?P.map(w=>`<div class="row" style="align-items:flex-start"><div>${who(w)}<div style="margin-top:6px;white-space:pre-wrap">${esc(w.msg||"")}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p s" data-wk="ok" data-id="${esc(w.id)}">${q("Approve",LANG)}</button><button class="btn s" data-wk="no" data-id="${esc(w.id)}">${q("Reject",LANG)}</button></div></div>`).join(""):wkEmpty("No pending requests.")}</div>`;
+ h+=`<div class="card"><h2>${q("Team members",LANG)}</h2>${A.length?A.map(w=>`<div class="row"><div>${who(w)}<div class="mu" style="font-size:.82rem">${esc(w.ref||"")}</div></div><button class="btn s" data-wk="open" data-id="${esc(w.id)}">${q(st.wsel===w.id?"Close":"Manage",LANG)}</button></div>`).join(""):wkEmpty("No workers yet.")}</div>`;
+ const w=A.find(x=>x.id===st.wsel);if(w){if(!WK.det[w.id]&&!WK.ld[w.id]){WK.ld[w.id]=1;wkLoad(w.id)}const D=WK.det[w.id]||{tasks:[],earn:[],cl:[]},sm=wkSum(D.earn),link=wkLink(w.ref||""),lk=S.filter(x=>x.fid&&!D.cl.some(c=>c.id===x.fid));
+  h+=`<div class="card" style="border-color:#8FD9EC"><h2>${esc(w.name||"")}</h2>
+  <p class="mu" style="margin-top:0">${q("Referral link",LANG)}: <code dir="ltr" style="word-break:break-all">${esc(link)}</code> <button class="btn s" data-wk="copy" data-v="${esc(link)}">${q("Copy",LANG)}</button></p>
+  <h3>${q("Students",LANG)}</h3>${D.cl.length?D.cl.map(c=>`<div class="row"><div><b>${esc(c.n||"-")}</b><div class="mu" style="font-size:.82rem">${esc([c.sid,c.c].filter(Boolean).join(" · "))}</div></div>${c.g?pill(c.g,"wr"):""}</div>`).join(""):wkEmpty("No students yet.")}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px"><button class="btn s" data-wk="sync" data-id="${esc(w.id)}">${q("Sync students",LANG)}</button><div class="f" style="margin:0;min-width:200px"><label for="wk_ls">${q("Link a student",LANG)}</label><select id="wk_ls"><option value=""></option>${lk.map(x=>`<option value="${esc(x.fid)}">${esc(x.name)}${x.uid?" ("+esc(x.uid)+")":""}</option>`).join("")}</select></div><button class="btn s" data-wk="link" data-id="${esc(w.id)}">${q("Link",LANG)}</button></div>
+  <h3 style="margin-top:22px">${q("Tasks",LANG)}</h3>${D.tasks.length?D.tasks.map(t=>`<div class="row"><div><b>${esc(t.t)}</b>${t.due?`<div class="mu" style="font-size:.82rem">${esc(t.due)}</div>`:""}</div><div style="display:flex;gap:8px;align-items:center">${wkSt(t.st)}<button class="btn s" data-wk="tdel" data-id="${esc(t.id)}" data-p="${esc(w.id)}">${q("Delete",LANG)}</button></div></div>`).join(""):wkEmpty("No tasks yet.")}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px"><div class="f" style="margin:0;flex:1;min-width:200px"><label for="wt_t">${q("New task",LANG)}</label><input id="wt_t"></div><div class="f" style="margin:0"><label for="wt_d">${q("Due",LANG)}</label><input id="wt_d" type="date"></div><button class="btn p s" data-wk="tadd" data-id="${esc(w.id)}">${q("Add task",LANG)}</button></div>
+  <h3 style="margin-top:22px">${q("Earnings",LANG)}</h3><p class="mu" style="margin-top:0">${q("To be paid",LANG)}: <b>${esc(wkSumTxt(sm,"due"))}</b> · ${q("Already paid",LANG)}: <b>${esc(wkSumTxt(sm,"paid"))}</b></p>${D.earn.length?D.earn.map(e=>`<div class="row"><div><b>${esc(e.l)}</b><div class="mu" style="font-size:.82rem">${esc(wkDt(e.at))}</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(wkMoney(e.a,e.cu))}</b>${pill(q(e.s==="paid"?"Paid":"Due",LANG),e.s==="paid"?"ok":"wr")}<button class="btn s" data-wk="epaid" data-id="${esc(e.id)}" data-p="${esc(w.id)}" data-v="${e.s==="paid"?"due":"paid"}">${q(e.s==="paid"?"Mark as due":"Mark as paid",LANG)}</button><button class="btn s" data-wk="edel" data-id="${esc(e.id)}" data-p="${esc(w.id)}">${q("Delete",LANG)}</button></div></div>`).join(""):wkEmpty("No earnings yet.")}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px"><div class="f" style="margin:0;flex:1;min-width:200px"><label for="we_l">${q("Description",LANG)}</label><input id="we_l"></div><div class="f" style="margin:0;width:130px"><label for="we_a">${q("Amount",LANG)}</label><input id="we_a" inputmode="decimal"></div><div class="f" style="margin:0"><label for="we_c">${q("Currency",LANG)}</label><select id="we_c"><option>DA</option><option>EUR</option></select></div><button class="btn p s" data-wk="eadd" data-id="${esc(w.id)}">${q("Add",LANG)}</button></div>
+  <p style="margin:22px 0 0"><button class="btn s" data-wk="revoke" data-id="${esc(w.id)}">${q("Remove access",LANG)}</button></p></div>`}
+ if(X.length)h+=`<div class="card"><h2>${q("Rejected or removed",LANG)}</h2>${X.map(w=>`<div class="row"><div>${who(w)}</div><button class="btn s" data-wk="ok" data-id="${esc(w.id)}">${q("Approve",LANG)}</button></div>`).join("")}</div>`;
+ return h};
+
 const onClick=e=>{if(!R||!R.isConnected)return;if(st.acc&&!e.target.closest("#aw")){st.acc=false;acct()}
  const b=e.target.closest("button");if(!b){if(st.bell&&!e.target.closest("#bw")){st.bell=false;bell()}return}const s=cur(),d=b.dataset;
- if(d.exs!==undefined){exportStudents();return}if(d.sf!==undefined){saveFolders([s]);return}if(d.sgnew!==undefined&&st.role==='admin'){sgOpen(s);return}if(d.sgdl!==undefined){sgDownload(s,d.sgdl);return}if(d.sgrv!==undefined&&st.role==='admin'){sgRevoke(s,d.sgrv,b);return}if(d.sgdel!==undefined&&st.role==='admin'){sgDelete(s,d.sgdel,b);return}if(d.auto!==undefined){autoToggle();return}if(d.autooff!==undefined){autoOff();return}if(d.sfa!==undefined){saveFolders(S);return}
+ if(d.wk!==undefined){wkAct(d,b);return}if(d.exs!==undefined){exportStudents();return}if(d.sf!==undefined){saveFolders([s]);return}if(d.sgnew!==undefined&&st.role==='admin'){sgOpen(s);return}if(d.sgdl!==undefined){sgDownload(s,d.sgdl);return}if(d.sgrv!==undefined&&st.role==='admin'){sgRevoke(s,d.sgrv,b);return}if(d.sgdel!==undefined&&st.role==='admin'){sgDelete(s,d.sgdel,b);return}if(d.auto!==undefined){autoToggle();return}if(d.autooff!==undefined){autoOff();return}if(d.sfa!==undefined){saveFolders(S);return}
  if(d.ext!==undefined){exportTx();return}
  if(d.bk!==undefined){exportBackup();return}
  if(d.gcn!==undefined){const c=$("#gcn_c");if(!c||!c.checked){toast(q("Please tick the box to continue.",LANG));return}const t=S[0];t.consent={at:Date.now(),v:CONSENT_VER};return render()}
@@ -1847,7 +1946,99 @@ const DICT=[
 ["Delete", "Supprimer", "حذف"],
 ["Click again to delete forever", "Cliquez encore pour supprimer définitivement", "اضغط مجددًا للحذف نهائيًا"],
 ["Document deleted", "Document supprimé", "تم حذف المستند"],
-["Could not delete the document", "Impossible de supprimer le document", "تعذّر حذف المستند"],["Document revoked", "Document révoqué", "تم إلغاء المستند"],["Could not revoke the document", "Impossible de révoquer le document", "تعذّر إلغاء المستند"],["Download", "Télécharger", "تحميل"],["Downloaded", "Téléchargé", "تم التحميل"],["Preparing…", "Préparation…", "جارٍ التحضير…"],["Could not download the document", "Impossible de télécharger le document", "تعذّر تحميل المستند"],["Document type", "Type de document", "نوع المستند"],["Payment receipt", "Reçu de paiement", "إيصال دفع"],["Attestation", "Attestation", "شهادة"],["Other PDF (sign an existing PDF)", "Autre PDF (signer un PDF existant)", "ملف PDF آخر (توقيع ملف موجود)"],["PDF file (max 4 MB)", "Fichier PDF (4 Mo max)", "ملف PDF (4 ميغابايت كحد أقصى)"],["Title", "Titre", "العنوان"],["Amount", "Montant", "المبلغ"],["Payment for", "Objet du paiement", "سبب الدفع"],["Payment method", "Mode de paiement", "طريقة الدفع"],["Payment date", "Date du paiement", "تاريخ الدفع"],["Document text (French)", "Texte du document (français)", "نص المستند (بالفرنسية)"],["Lines starting with ## are headings. Complete the [brackets] before signing.", "Les lignes commençant par ## sont des titres. Complétez les [crochets] avant de signer.", "الأسطر التي تبدأ بـ ## هي عناوين. أكمل ما بين [الأقواس] قبل التوقيع."],["Signed by", "Signé par", "موقّع من طرف"],["Role", "Fonction", "الصفة"],["Your signature", "Votre signature", "توقيعك"],["Clear", "Effacer", "مسح"],["Draw with the mouse or your finger. It is remembered on this device.", "Dessinez avec la souris ou le doigt. Elle est mémorisée sur cet appareil.", "ارسم بالفأرة أو بإصبعك. سيتم تذكره على هذا الجهاز."],["Sign and issue", "Signer et délivrer", "وقّع وأصدر"],["Signing…", "Signature…", "جارٍ التوقيع…"],["Enter a title.", "Saisissez un titre.", "أدخل عنوانًا."],["Choose a PDF file (max 4 MB).", "Choisissez un fichier PDF (4 Mo max).", "اختر ملف PDF (4 ميغابايت كحد أقصى)."],["Enter the amount.", "Saisissez le montant.", "أدخل المبلغ."],["Some [brackets] are still to be completed. Click again to sign anyway.", "Il reste des [crochets] à compléter. Cliquez encore pour signer quand même.", "لا تزال هناك [أقواس] لم تُستكمل. اضغط مجددًا للتوقيع على أي حال."],["Document signed and saved", "Document signé et enregistré", "تم توقيع المستند وحفظه"],["Some characters could not be printed and appear as ?", "Certains caractères n’ont pas pu être imprimés et apparaissent comme ?", "تعذّرت طباعة بعض الأحرف وظهرت كـ ؟"],["Could not sign the document", "Impossible de signer le document", "تعذّر توقيع المستند"],["Save all student folders","Enregistrer tous les dossiers étudiants","حفظ جميع ملفات الطلاب"],["Save student folder","Enregistrer le dossier de l’étudiant","حفظ ملف الطالب"],["Pick a folder on your Desktop (create “Campus Étudiant”), then allow access","Choisissez un dossier sur votre Bureau (créez « Campus Étudiant »), puis autorisez l’accès","اختر مجلدًا على سطح المكتب (أنشئ «Campus Étudiant») ثم اسمح بالوصول"],["Saving files…","Enregistrement des fichiers…","جارٍ حفظ الملفات…"],["Files saved","Fichiers enregistrés","تم حفظ الملفات"],["Failed","Échecs","فشل"],["Could not save the files","Impossible d’enregistrer les fichiers","تعذّر حفظ الملفات"],["No students to save yet","Aucun étudiant à enregistrer pour le moment","لا يوجد طلاب للحفظ بعد"],["Receipt","Reçu","الإيصال"],["Summary downloaded","Fiche téléchargée","تم تنزيل الملخص"],["Progress","Progression","التقدم"],["Current stage","Étape actuelle","المرحلة الحالية"],["Service agreement","Contrat de service","اتفاقية الخدمة"],["Documents approved","Documents approuvés","الوثائق المعتمدة"],["None yet.","Aucun pour l’instant.","لا شيء بعد."],["Team notes (internal)","Notes de l’équipe (interne)","ملاحظات الفريق (داخلية)"],["Contact us","Contactez-nous","تواصل معنا"],["Certified translation of your academic documents into the language required by your destination country.","Traduction certifiée de vos documents académiques dans la langue exigée par votre pays de destination.","ترجمة معتمدة لوثائقك الأكاديمية إلى اللغة المطلوبة في بلد وجهتك."],["Help finding student housing near your university.","Aide pour trouver un logement étudiant près de votre université.","مساعدة في العثور على سكن طلابي قريب من جامعتك."],["Request","Demander","طلب"],
+["Could not delete the document", "Impossible de supprimer le document", "تعذّر حذف المستند"],
+["Collaborate", "Collaborer", "التعاون"],
+["Workers", "Collaborateurs", "المتعاونون"],
+["Worker portal", "Espace collaborateur", "فضاء المتعاون"],
+["Collaborate with us", "Collaborez avec nous", "تعاون معنا"],
+["Want to work with Campus Étudiant? Send a request. If it is approved you get a dashboard for team members.", "Vous voulez travailler avec Campus Étudiant ? Envoyez une demande. Si elle est acceptée, vous obtenez un tableau de bord pour les membres de l’équipe.", "هل تريد العمل مع كامبوس إيتوديان؟ أرسل طلبًا، وإذا تمت الموافقة عليه ستحصل على لوحة تحكم لأعضاء الفريق."],
+["Send a request", "Envoyer une demande", "إرسال طلب"],
+["Full name", "Nom complet", "الاسم الكامل"],
+["Phone / WhatsApp", "Téléphone / WhatsApp", "الهاتف / واتساب"],
+["City", "Ville", "المدينة"],
+["Why do you want to collaborate with us?", "Pourquoi voulez-vous collaborer avec nous ?", "لماذا تريد التعاون معنا؟"],
+["Send my request", "Envoyer ma demande", "إرسال طلبي"],
+["Request sent", "Demande envoyée", "تم إرسال الطلب"],
+["Enter your name and a short message (at least 10 characters).", "Saisissez votre nom et un court message (10 caractères minimum).", "أدخل اسمك ورسالة قصيرة (10 أحرف على الأقل)."],
+["Request received", "Demande reçue", "تم استلام الطلب"],
+["We will review your request and you will see the answer here.", "Nous examinons votre demande et vous verrez la réponse ici.", "سنراجع طلبك وستظهر الإجابة هنا."],
+["Your request was approved", "Votre demande a été acceptée", "تمت الموافقة على طلبك"],
+["You now have access to the worker dashboard.", "Vous avez maintenant accès au tableau de bord collaborateur.", "يمكنك الآن الدخول إلى لوحة المتعاون."],
+["Open the worker dashboard", "Ouvrir le tableau de bord collaborateur", "فتح لوحة المتعاون"],
+["Could not open the worker dashboard.", "Impossible d’ouvrir le tableau de bord collaborateur.", "تعذّر فتح لوحة المتعاون."],
+["Your request was not accepted", "Votre demande n’a pas été acceptée", "لم يتم قبول طلبك"],
+["You can send a new request.", "Vous pouvez envoyer une nouvelle demande.", "يمكنك إرسال طلب جديد."],
+["Apply again", "Postuler à nouveau", "التقديم مجددًا"],
+["Approved", "Approuvé", "مقبول"],
+["Rejected", "Refusé", "مرفوض"],
+["Pending", "En attente", "قيد الانتظار"],
+["Requests to collaborate and the team members who work with us.", "Demandes de collaboration et membres de l’équipe qui travaillent avec nous.", "طلبات التعاون وأعضاء الفريق الذين يعملون معنا."],
+["Requests", "Demandes", "الطلبات"],
+["No pending requests.", "Aucune demande en attente.", "لا توجد طلبات قيد الانتظار."],
+["Team members", "Membres de l’équipe", "أعضاء الفريق"],
+["No workers yet.", "Aucun collaborateur pour l’instant.", "لا يوجد متعاونون بعد."],
+["Approve", "Approuver", "قبول"],
+["Reject", "Refuser", "رفض"],
+["Manage", "Gérer", "إدارة"],
+["Close", "Fermer", "إغلاق"],
+["Worker approved", "Collaborateur approuvé", "تمت الموافقة على المتعاون"],
+["Request rejected", "Demande refusée", "تم رفض الطلب"],
+["Remove access", "Retirer l’accès", "سحب الصلاحية"],
+["Access removed", "Accès retiré", "تم سحب الصلاحية"],
+["Rejected or removed", "Refusés ou retirés", "مرفوضون أو مسحوبة صلاحياتهم"],
+["Click again to confirm", "Cliquez encore pour confirmer", "اضغط مجددًا للتأكيد"],
+["Referral link", "Lien de parrainage", "رابط الإحالة"],
+["Copy", "Copier", "نسخ"],
+["Copied", "Copié", "تم النسخ"],
+["Students", "Étudiants", "الطلاب"],
+["Sync students", "Synchroniser les étudiants", "مزامنة الطلاب"],
+["Students synced", "Étudiants synchronisés", "تمت مزامنة الطلاب"],
+["Link a student", "Lier un étudiant", "ربط طالب"],
+["Link", "Lier", "ربط"],
+["Student linked", "Étudiant lié", "تم ربط الطالب"],
+["Tasks", "Tâches", "المهام"],
+["New task", "Nouvelle tâche", "مهمة جديدة"],
+["Due", "Échéance", "الموعد"],
+["Add task", "Ajouter la tâche", "إضافة المهمة"],
+["Task added", "Tâche ajoutée", "تمت إضافة المهمة"],
+["No tasks yet.", "Aucune tâche pour l’instant.", "لا توجد مهام بعد."],
+["Earnings", "Gains", "الأرباح"],
+["Description", "Description", "الوصف"],
+["Amount", "Montant", "المبلغ"],
+["Currency", "Devise", "العملة"],
+["Add", "Ajouter", "إضافة"],
+["Amount added", "Montant ajouté", "تمت إضافة المبلغ"],
+["Mark as paid", "Marquer comme payé", "تحديد كمدفوع"],
+["Mark as due", "Marquer comme dû", "تحديد كمستحق"],
+["Paid", "Payé", "مدفوع"],
+["No earnings yet.", "Aucun gain pour l’instant.", "لا توجد أرباح بعد."],
+["Could not load.", "Chargement impossible.", "تعذّر التحميل."],
+["Something went wrong. Please try again.", "Une erreur est survenue. Veuillez réessayer.", "حدث خطأ. يرجى المحاولة مجددًا."],
+["Access", "Accès", "الوصول"],
+["Your worker access is not active. Contact the team.", "Votre accès collaborateur n’est pas actif. Contactez l’équipe.", "صلاحية المتعاون غير مفعلة. تواصل مع الفريق."],
+["In progress", "En cours", "قيد التنفيذ"],
+["To do", "À faire", "للتنفيذ"],
+["Start", "Commencer", "ابدأ"],
+["Mark done", "Marquer terminé", "تحديد كمنجز"],
+["Reopen", "Rouvrir", "إعادة الفتح"],
+["Welcome", "Bienvenue", "مرحبًا"],
+["Your Campus Étudiant worker dashboard.", "Votre tableau de bord collaborateur Campus Étudiant.", "لوحة المتعاون الخاصة بك في كامبوس إيتوديان."],
+["My students", "Mes étudiants", "طلابي"],
+["Open tasks", "Tâches ouvertes", "المهام المفتوحة"],
+["To be paid", "À payer", "المستحق"],
+["Already paid", "Déjà payé", "المدفوع"],
+["Your referral link", "Votre lien de parrainage", "رابط الإحالة الخاص بك"],
+["Share this link. Students who sign up with it are linked to you.", "Partagez ce lien. Les étudiants qui s’inscrivent avec ce lien vous sont rattachés.", "شارك هذا الرابط. الطلاب الذين يسجلون عبره يرتبطون بك."],
+["Your code", "Votre code", "رمزك"],
+["Students who signed up with your link or were linked to you by the team.", "Étudiants inscrits avec votre lien ou rattachés à vous par l’équipe.", "الطلاب الذين سجلوا عبر رابطك أو ربطهم الفريق بك."],
+["No students yet.", "Aucun étudiant pour l’instant.", "لا يوجد طلاب بعد."],
+["Tasks assigned to you by the team. Update their status as you go.", "Tâches que l’équipe vous a confiées. Mettez à jour leur statut au fur et à mesure.", "المهام التي أسندها لك الفريق. حدّث حالتها أثناء العمل."],
+["Amounts the team owes you and what was already paid.", "Montants que l’équipe vous doit et ce qui a déjà été payé.", "المبالغ المستحقة لك وما تم دفعه."],
+["Profile", "Profil", "الملف الشخصي"],
+["Your details. The team sees changes right away.", "Vos informations. L’équipe voit les modifications immédiatement.", "بياناتك. يرى الفريق التغييرات فورًا."],
+["Save", "Enregistrer", "حفظ"],
+["Saved", "Enregistré", "تم الحفظ"],
+["Email", "E-mail", "البريد الإلكتروني"],["Document revoked", "Document révoqué", "تم إلغاء المستند"],["Could not revoke the document", "Impossible de révoquer le document", "تعذّر إلغاء المستند"],["Download", "Télécharger", "تحميل"],["Downloaded", "Téléchargé", "تم التحميل"],["Preparing…", "Préparation…", "جارٍ التحضير…"],["Could not download the document", "Impossible de télécharger le document", "تعذّر تحميل المستند"],["Document type", "Type de document", "نوع المستند"],["Payment receipt", "Reçu de paiement", "إيصال دفع"],["Attestation", "Attestation", "شهادة"],["Other PDF (sign an existing PDF)", "Autre PDF (signer un PDF existant)", "ملف PDF آخر (توقيع ملف موجود)"],["PDF file (max 4 MB)", "Fichier PDF (4 Mo max)", "ملف PDF (4 ميغابايت كحد أقصى)"],["Title", "Titre", "العنوان"],["Amount", "Montant", "المبلغ"],["Payment for", "Objet du paiement", "سبب الدفع"],["Payment method", "Mode de paiement", "طريقة الدفع"],["Payment date", "Date du paiement", "تاريخ الدفع"],["Document text (French)", "Texte du document (français)", "نص المستند (بالفرنسية)"],["Lines starting with ## are headings. Complete the [brackets] before signing.", "Les lignes commençant par ## sont des titres. Complétez les [crochets] avant de signer.", "الأسطر التي تبدأ بـ ## هي عناوين. أكمل ما بين [الأقواس] قبل التوقيع."],["Signed by", "Signé par", "موقّع من طرف"],["Role", "Fonction", "الصفة"],["Your signature", "Votre signature", "توقيعك"],["Clear", "Effacer", "مسح"],["Draw with the mouse or your finger. It is remembered on this device.", "Dessinez avec la souris ou le doigt. Elle est mémorisée sur cet appareil.", "ارسم بالفأرة أو بإصبعك. سيتم تذكره على هذا الجهاز."],["Sign and issue", "Signer et délivrer", "وقّع وأصدر"],["Signing…", "Signature…", "جارٍ التوقيع…"],["Enter a title.", "Saisissez un titre.", "أدخل عنوانًا."],["Choose a PDF file (max 4 MB).", "Choisissez un fichier PDF (4 Mo max).", "اختر ملف PDF (4 ميغابايت كحد أقصى)."],["Enter the amount.", "Saisissez le montant.", "أدخل المبلغ."],["Some [brackets] are still to be completed. Click again to sign anyway.", "Il reste des [crochets] à compléter. Cliquez encore pour signer quand même.", "لا تزال هناك [أقواس] لم تُستكمل. اضغط مجددًا للتوقيع على أي حال."],["Document signed and saved", "Document signé et enregistré", "تم توقيع المستند وحفظه"],["Some characters could not be printed and appear as ?", "Certains caractères n’ont pas pu être imprimés et apparaissent comme ?", "تعذّرت طباعة بعض الأحرف وظهرت كـ ؟"],["Could not sign the document", "Impossible de signer le document", "تعذّر توقيع المستند"],["Save all student folders","Enregistrer tous les dossiers étudiants","حفظ جميع ملفات الطلاب"],["Save student folder","Enregistrer le dossier de l’étudiant","حفظ ملف الطالب"],["Pick a folder on your Desktop (create “Campus Étudiant”), then allow access","Choisissez un dossier sur votre Bureau (créez « Campus Étudiant »), puis autorisez l’accès","اختر مجلدًا على سطح المكتب (أنشئ «Campus Étudiant») ثم اسمح بالوصول"],["Saving files…","Enregistrement des fichiers…","جارٍ حفظ الملفات…"],["Files saved","Fichiers enregistrés","تم حفظ الملفات"],["Failed","Échecs","فشل"],["Could not save the files","Impossible d’enregistrer les fichiers","تعذّر حفظ الملفات"],["No students to save yet","Aucun étudiant à enregistrer pour le moment","لا يوجد طلاب للحفظ بعد"],["Receipt","Reçu","الإيصال"],["Summary downloaded","Fiche téléchargée","تم تنزيل الملخص"],["Progress","Progression","التقدم"],["Current stage","Étape actuelle","المرحلة الحالية"],["Service agreement","Contrat de service","اتفاقية الخدمة"],["Documents approved","Documents approuvés","الوثائق المعتمدة"],["None yet.","Aucun pour l’instant.","لا شيء بعد."],["Team notes (internal)","Notes de l’équipe (interne)","ملاحظات الفريق (داخلية)"],["Contact us","Contactez-nous","تواصل معنا"],["Certified translation of your academic documents into the language required by your destination country.","Traduction certifiée de vos documents académiques dans la langue exigée par votre pays de destination.","ترجمة معتمدة لوثائقك الأكاديمية إلى اللغة المطلوبة في بلد وجهتك."],["Help finding student housing near your university.","Aide pour trouver un logement étudiant près de votre université.","مساعدة في العثور على سكن طلابي قريب من جامعتك."],["Request","Demander","طلب"],
 ["Done","Terminé","منجز"],["In progress","En cours","قيد التنفيذ"],["Requested","Demandé","تم الطلب"],["Accepted","Accepté","مقبول"],
 ["Academic profile evaluation","Évaluation du profil académique","تقييم الملف الأكاديمي"],["University and programme selection","Choix de l’université et du programme","اختيار الجامعة والبرنامج"],["Application documents review","Vérification des documents de candidature","مراجعة وثائق التقديم"],
 ["IELTS preparation","Préparation à l’IELTS","التحضير لاختبار IELTS"],["Document translation","Traduction de documents","ترجمة الوثائق"],["Legalization / apostille support","Aide à la légalisation / apostille","المساعدة في التصديق / الأبوستيل"],["Accommodation search","Recherche de logement","البحث عن سكن"],["Visa interview coaching","Préparation à l’entretien de visa","التحضير لمقابلة التأشيرة"],["Pre-departure guidance","Accompagnement avant le départ","التوجيه قبل السفر"],
@@ -2019,7 +2210,7 @@ function fromDoc(id,d){const fb=(d.email||"").split("@")[0]||"Student";
  s.pay=PAYL.map((l,i)=>{const p=e.pay["p|"+i];return{l,a:payAmt(s,i),s:p.pst,pst:p.pst,rc:p.rc,ref:p.ref,rcUrl:""}});
  s.ord=Object.keys(oq).sort((a,b)=>oq[a].at-oq[b].at).map(t=>{const p=e.pay["o|"+t];return{t,s:e.ord[t],pst:p.pst,rc:p.rc,ref:p.ref,rcUrl:"",note:oq[t].note||""}});
  return s}
-const newDoc=u=>({name:u.displayName||"",email:u.email||"",phone:"",country:"",level:"",program:"",city:"",photo:"",uid:"",stage:0,stageDone:false,agr:false,apps:[],hist:[],notes:[],docsUp:{},payRc:{},ordReq:{},delReq:false,nA:[],lang:(typeof LANG!=="undefined"?LANG:"")||"",createdAt:Date.now()});
+const newDoc=u=>({name:u.displayName||"",email:u.email||"",phone:"",country:"",level:"",program:"",city:"",photo:"",uid:"",stage:0,stageDone:false,agr:false,apps:[],hist:[],notes:[],docsUp:{},payRc:{},ordReq:{},delReq:false,nA:[],lang:(typeof LANG!=="undefined"?LANG:"")||"",createdAt:Date.now(),...(wkRefGet()?{refBy:wkRefGet()}:{})});
 const RD=()=>LS.get("ce_rd_"+UID)||{m:0,n:{}};
 function saveN(){if(!AUTH||!UID)return;const r=RD();N[st.role].forEach(x=>{if(x.r&&x.id)r.n[x.id]=1});LS.set("ce_rd_"+UID,r)}
 function saveM(){if(!AUTH||!UID)return;const r=RD(),L=me().msgs;r.m=Math.max(Date.now(),...L.map(m=>m.at||0));LS.set("ce_rd_"+UID,r)}
@@ -2071,7 +2262,7 @@ function mailOut(s,pn,pm){if(!MAILCFG()||!AUTH)return;
 let APPLYSTU=null;
 const SAVELOG=(()=>{try{return JSON.parse(localStorage.getItem("ce_savelog")||"[]")}catch(e){return[]}})();
 const logKeep=()=>{try{localStorage.setItem("ce_savelog",JSON.stringify(SAVELOG))}catch(_){}},logSave=w=>{const e={t:Date.now(),w,s:"sending…"};SAVELOG.unshift(e);SAVELOG.length=Math.min(SAVELOG.length,12);logKeep();return e},logDone=(e,x)=>{e.s=x;logKeep();if(st&&st.tab==="home")try{softRender()}catch(_){}};
-function persist(){if(!AUTH||!UID||!window.firebase&&!window.__FSMOCK)return;const role=st.role,T=role==="student"?[S[0]]:S;if(role==="admin")S.forEach(x=>{try{pitems(x).forEach(i=>{if(i.d&&i.d.fin===0&&i.o.pst!=="paid")i.o.pst="paid"})}catch(_){}});
+function persist(){if(st.role==="worker")return;if(!AUTH||!UID||!window.firebase&&!window.__FSMOCK)return;const role=st.role,T=role==="student"?[S[0]]:S;if(role==="admin")S.forEach(x=>{try{pitems(x).forEach(i=>{if(i.d&&i.d.fin===0&&i.o.pst!=="paid")i.o.pst="paid"})}catch(_){}});
  T.forEach(s=>{if(!s||!s.fid)return;
   const out=storeFor(s,role),upd={};Object.keys(out).forEach(k=>{const b=s._raw[k]===undefined?DEF[k]:s._raw[k];if(JSON.stringify(out[k])!==JSON.stringify(b))upd[k]=out[k]});
   const pn=s.pn||[];s.pn=[];const pm=(s.msgs||[]).filter(m=>!m.id&&!m.sent);pm.forEach(m=>{m.sent=true;m.at=Date.now()});
@@ -2088,8 +2279,9 @@ function persist(){if(!AUTH||!UID||!window.firebase&&!window.__FSMOCK)return;con
  })}
 function softRender(){if(!R||!R.isConnected)return;const a=document.activeElement;if(a&&R.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="search"){PENDR=true;return}render()}
 document.addEventListener("focusout",()=>{if(PENDR)setTimeout(()=>{const a=document.activeElement;if(PENDR&&!(a&&R&&R.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){PENDR=false;R&&R.isConnected&&render()}},120)});
-function stopLive(){UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];SLOTS.length=0;APPTS.length=0;if(APPQ){try{APPQ()}catch(e){}APPQ=null}CU=null;APPST="loading";APPD=null;Object.keys(APPS).forEach(k=>delete APPS[k]);UID=null;S.length=0;Object.keys(MSA).forEach(k=>delete MSA[k]);N.student=[];N.admin=[]}
+function stopLive(){UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];SLOTS.length=0;APPTS.length=0;if(APPQ){try{APPQ()}catch(e){}APPQ=null}CU=null;APPST="loading";APPD=null;Object.keys(APPS).forEach(k=>delete APPS[k]);UID=null;S.length=0;Object.keys(MSA).forEach(k=>delete MSA[k]);N.student=[];N.admin=[];wkReset()}
 async function liveInit(u){stopLive();CU=u;UID=u.uid;st.sel=0;st.ctry=undefined;st.q="";st.bell=false;st.acc=false;st.del=false;st.gate=null;st.sn=false;st.tab=TABS[st.role][0][0];const db=await getDB();
+ if(st.role==="worker"){await wkLive(db,u);return}
  if(st.role==="student"){
   await new Promise((res,rej)=>{let first=true,mine=[];
    UNS.push(db.doc("students/"+u.uid).onSnapshot(async snap=>{
@@ -2107,6 +2299,7 @@ async function liveInit(u){stopLive();CU=u;UID=u.uid;st.sel=0;st.ctry=undefined;
    UNS.push(db.collection("applications").onSnapshot(q=>{Object.keys(APPS).forEach(k=>delete APPS[k]);q.docs.forEach(x=>{APPS[x.id]=x.data()});softRender()},()=>{}));
    UNS.push(db.collectionGroup("msgs").onSnapshot(q=>{Object.keys(MSA).forEach(k=>delete MSA[k]);q.docs.forEach(x=>{const sid=x.ref.parent.parent.id;(MSA[sid]=MSA[sid]||[]).push({id:x.id,...x.data()})});S.forEach(s=>{if(s.fid)mkMsgs(s,MSA[s.fid])});mkN();softRender()},()=>{}))})
  }
+ try{wkWatch(db,u)}catch(e){console.error(e)}
  try{const db2=await getDB();const sub=q2=>q2.docs.map(x=>({id:x.id,...x.data()}));
   UNS.push(db2.collection("slots").where("start",">=",Date.now()-864e5).onSnapshot(q2=>{SLOTS.length=0;sub(q2).forEach(x=>SLOTS.push(x));softRender()},()=>{}));
   UNS.push((st.role==="student"?db2.collection("appts").where("uid","==",u.uid):db2.collection("appts")).onSnapshot(q2=>{APPTS.length=0;sub(q2).forEach(x=>APPTS.push(x));softRender()},()=>{}))}catch(e){console.error(e)}}
@@ -2115,7 +2308,7 @@ function failLive(host,e){console.error(e);const perm=e&&e.code==="permission-de
 const isDash=()=>/^#\/dashboard(\/|\?|$)/.test(location.hash);
 let lis=false,identified=false,idUid=null;
 function build(){
- R.innerHTML=`<div class="app"><aside><div class="brand" role="img" aria-label="Campus Étudiant">${LG?`<img src="${LG}" alt="">`:`<span>Campus Étudiant</span>`}</div><div class="prof" id="prof"></div><nav id="nav" style="display:contents" aria-label="Dashboard"></nav>${AUTH?"":`<div class="role"><b>Demo view</b><div class="seg" role="group" aria-label="Switch view"><button data-r="student">Student</button><button data-r="admin">Admin</button></div></div>`}<div id="bld" style="margin-top:auto;font-size:.74rem;opacity:.7;padding:6px 10px" dir="ltr">${nowTxt()}</div></aside><div class="hdr"><span id="hdt"></span>${AUTH?"":`<span class="pill wr" style="margin-inline-start:12px">Demo mode</span>`}</div><main class="dmain" id="m" tabindex="-1"></main></div><div class="lw">${typeof flagBar==="function"?flagBar(LANG):`<select id="dlg" data-notr aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>`}</div><div class="bw" id="bw"></div><div class="aw" id="aw"></div><div id="gate"></div><div id="t" role="status" aria-live="polite"></div>`;
+ R.innerHTML=`<div class="app"><aside><div class="brand" role="img" aria-label="Campus Étudiant">${LG?`<img src="${LG}" alt="">`:`<span>Campus Étudiant</span>`}</div><div class="prof" id="prof"></div><nav id="nav" style="display:contents" aria-label="Dashboard"></nav>${AUTH?"":`<div class="role"><b>Demo view</b><div class="seg" role="group" aria-label="Switch view"><button data-r="student">Student</button><button data-r="admin">Admin</button><button data-r="worker">Worker</button></div></div>`}<div id="bld" style="margin-top:auto;font-size:.74rem;opacity:.7;padding:6px 10px" dir="ltr">${nowTxt()}</div></aside><div class="hdr"><span id="hdt"></span>${AUTH?"":`<span class="pill wr" style="margin-inline-start:12px">Demo mode</span>`}</div><main class="dmain" id="m" tabindex="-1"></main></div><div class="lw">${typeof flagBar==="function"?flagBar(LANG):`<select id="dlg" data-notr aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>`}</div><div class="bw" id="bw"></div><div class="aw" id="aw"></div><div id="gate"></div><div id="t" role="status" aria-live="polite"></div>`;
  const sel=$("#dlg");if(sel){sel.value=LANG;sel.addEventListener("change",e=>setLang(e.target.value))}
  R.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.r===st.role));
 }
@@ -2141,7 +2334,7 @@ function sync(){
  fbLoad().then(a=>{a.onAuthStateChanged(async u=>{if(done)return;done=true;
    if(!document.body.contains(host))return;
    if(!u){location.hash="#/login";return}
-   if(idUid!==u.uid){identify(u);idUid=u.uid;identified=true;try{await liveInit(u)}catch(e){idUid=null;identified=false;failLive(host,e);return}}
+   if(idUid!==u.uid){identify(u);await wkCheck(u);idUid=u.uid;identified=true;try{await liveInit(u)}catch(e){idUid=null;identified=false;failLive(host,e);return}}
    if(!document.body.contains(host))return;mount(host)})}).catch(()=>{location.hash="#/login"});
 }
 function wireAuth(){
