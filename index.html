@@ -1661,7 +1661,8 @@ function sgOpen(s){
  const lb=(t,inner,id)=>`<label style="display:block;margin-top:12px;font-weight:600;font-size:.92rem;text-align:start;word-spacing:normal"${id?` id="${id}"`:""}>${q(t,LANG)}${inner}</label>`;
  ov.innerHTML=`<div class="mdlg" role="dialog" aria-modal="true" aria-labelledby="sgt" style="font-family:'Outfit',system-ui,sans-serif;font-size:15px;line-height:1.5;padding:22px;max-height:92vh;overflow:auto;text-align:start;text-justify:auto;word-spacing:normal;letter-spacing:normal;font-weight:400"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="sgt" style="margin:0;font-size:1.3rem;line-height:1.25;text-align:start;word-spacing:normal">${q("Create a signed document",LANG)}</h2><button type="button" class="btn s" data-x aria-label="${q("Cancel",LANG)}">×</button></div>
  <p class="mu" style="margin:6px 0 0">${esc(s.name)}${s.uid?" · "+esc(s.uid):""}</p>
- ${lb("Document type",`<select id="sg_t" style="${SGIN}"><option value="agreement">${q("Service agreement",LANG)}</option><option value="receipt">${q("Payment receipt",LANG)}</option><option value="invoice">${q("Invoice (issued in advance)",LANG)}</option><option value="attest">${q("Attestation",LANG)}</option><option value="other">${q("Other PDF (sign an existing PDF)",LANG)}</option></select>`)}
+ ${lb("Document type",`<select id="sg_t" style="${SGIN}"><option value="agreement">${q("Service agreement",LANG)}</option><option value="receipt">${q("Payment receipt",LANG)}</option><option value="invoice">${q("Invoice (issued in advance)",LANG)}</option><option value="attest">${q("Attestation",LANG)}</option><option value="collab">${q("Collaboration certificate",LANG)}</option><option value="payslip">${q("Pay slip",LANG)}</option><option value="other">${q("Other PDF (sign an existing PDF)",LANG)}</option></select>`)}
+ <div id="sg_kw" hidden>${lb("Collaborator",`<select id="sg_kc" style="${SGIN}"></select>`)}<div id="sg_ew" hidden>${lb("Paid earning",`<select id="sg_ke" style="${SGIN}"></select>`)}</div></div>
  <div id="sg_cw" hidden>${lb("Pack",`<select id="sg_cpk" style="${SGIN}"><option value="0">—</option><option value="1">Essential Pack - 1 payment</option><option value="2">Plus Pack - 2 payments</option><option value="3">Complete Pack - 3 payments</option></select>`)}</div>
  <div id="sg_fw" hidden>${lb("PDF file (max 4 MB)",`<input id="sg_f" type="file" accept="application/pdf,.pdf" style="${SGIN}">`)}</div>
  ${lb("Title",`<input id="sg_ti" maxlength="120" style="${SGIN}">`)}
@@ -1675,7 +1676,8 @@ function sgOpen(s){
  ov.addEventListener("click",e=>{if(e.target===ov||e.target.closest("[data-x]"))close()});
  ov.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
  g("sg_pd").value=new Date().toISOString().slice(0,10);
- const ty=g("sg_t"),fill=()=>{const t=ty.value,tp=sgTpl(t,s,+(g("sg_cpk")||{}).value||0);g("sg_ti").value=tp.title;g("sg_b").value=tp.body;g("sg_fw").hidden=t!=="other";g("sg_cw").hidden=t!=="agreement";g("sg_rw").hidden=!(t==="receipt"||t==="invoice");g("sg_bw").hidden=t==="other";g("sg_w").textContent="";if(t==="receipt"||t==="invoice"){g("sg_em").value=s.email||"";g("sg_ph").value=s.phone||"";rcInit();const iv=t==="invoice";for(let i=1;i<=3;i++){g("sg_d"+i).parentElement.hidden=!iv;g("sg_r"+i).parentElement.hidden=iv}["sg_in","sg_iv","sg_tx","sg_pd"].forEach(id=>g(id).parentElement.hidden=iv)}};
+ const kEarn=async()=>{if(g("sg_t").value!=="payslip")return;const id=g("sg_kc").value,el=g("sg_ke");el.innerHTML="";if(!id)return;try{const db=await getDB(),sn=await db.collection("workers/"+id+"/earnings").get(),l=sn.docs.map(x=>({id:x.id,...x.data()})).filter(e=>e.s==="paid"&&!e.ps).sort((a,b)=>(b.pat||0)-(a.pat||0));el.innerHTML=l.length?l.map(e=>`<option value="${esc(e.id)}">${esc(e.l)} · ${esc(String(e.a))} ${esc(e.cu||"DA")}</option>`).join(""):`<option value="">${q("No paid earning without a pay slip",LANG)}</option>`;el._l=l}catch(x){console.error(x)}};
+ const ty=g("sg_t"),fill=()=>{const t=ty.value,tp=sgTpl(t,s,+(g("sg_cpk")||{}).value||0);g("sg_ti").value=tp.title;g("sg_b").value=tp.body;const wkT=t==="collab"||t==="payslip";g("sg_kw").hidden=!wkT;g("sg_ew").hidden=t!=="payslip";g("sg_ti").parentElement.hidden=wkT;if(wkT){const ws=(WK.list||[]).filter(x=>x.status==="approved");g("sg_kc").innerHTML=ws.length?ws.map(x=>`<option value="${esc(x.id)}">${esc(x.name||x.email)}</option>`).join(""):`<option value="">—</option>`;g("sg_kc").onchange=kEarn;kEarn()}g("sg_fw").hidden=t!=="other";g("sg_cw").hidden=t!=="agreement";g("sg_rw").hidden=!(t==="receipt"||t==="invoice");g("sg_bw").hidden=t==="other"||wkT;g("sg_w").textContent="";if(t==="receipt"||t==="invoice"){g("sg_em").value=s.email||"";g("sg_ph").value=s.phone||"";rcInit();const iv=t==="invoice";for(let i=1;i<=3;i++){g("sg_d"+i).parentElement.hidden=!iv;g("sg_r"+i).parentElement.hidden=iv}["sg_in","sg_iv","sg_tx","sg_pd"].forEach(id=>g(id).parentElement.hidden=iv)}};
  const rcN=()=>Math.min(3,Math.max(1,+g("sg_pk").value||1)),A=i=>g("sg_a"+i),
  rcSync=()=>{const N=rcN(),cur=+g("sg_in").value||1;g("sg_w2").hidden=N<2;g("sg_w3").hidden=N<3;const o=g("sg_in");o.innerHTML="";for(let i=1;i<=N;i++)o.insertAdjacentHTML("beforeend",`<option value="${i}">${i} / ${N}</option>`);o.value=String(Math.min(cur,N))},
  rcSplit=()=>{const N=rcN(),fe=sgPn(g("sg_fe").value);if(!fe)return;const pf=rcCv(sgPackFee(s,N)),base=sgInst(s,N);let ar;if(base&&Math.abs(fe-pf)<0.011){ar=base.map(rcCv);const sm=ar.slice(0,N-1).reduce((t,x)=>t+x,0);ar[N-1]=Math.round((fe-sm)*100)/100}else ar=sgSplitN(fe,N);ar.forEach((v,i)=>A(i+1).value=String(v))},
@@ -1696,6 +1698,10 @@ function sgOpen(s){
  let busy=false;
  g("sg_go").onclick=async()=>{
   if(busy)return;const t=ty.value,w=g("sg_w"),btn=g("sg_go");w.textContent="";
+  if(t==="collab"||t==="payslip"){const wid=g("sg_kc").value,wr=(WK.list||[]).find(x=>x.id===wid);if(!wr){w.textContent=q("Choose a collaborator.",LANG);return}
+   if(t==="collab"){busy=true;ov.remove();await wkAttest(wr);softRender();return}
+   const eid=g("sg_ke").value,ea=((g("sg_ke")._l)||[]).find(x=>x.id===eid);if(!ea){w.textContent=q("No paid earning without a pay slip",LANG);return}
+   busy=true;ov.remove();await wkPayslip(wr,ea,wid);softRender();return}
   let title=g("sg_ti").value.trim();const body=g("sg_b").value,file=g("sg_f").files[0];
   if(!title){w.textContent=q("Enter a title.",LANG);return}
   if(t==="other"){if(!file||!/pdf/i.test(file.type+file.name)||file.size>4194304){w.textContent=q("Choose a PDF file (max 4 MB).",LANG);return}}
@@ -2009,6 +2015,10 @@ const DICT=[
 ["Click again to delete forever", "Cliquez encore pour supprimer définitivement", "اضغط مجددًا للحذف نهائيًا"],
 ["Document deleted", "Document supprimé", "تم حذف المستند"],
 ["Could not delete the document", "Impossible de supprimer le document", "تعذّر حذف المستند"],
+["Collaboration certificate", "Attestation de collaboration", "شهادة تعاون"],
+["Paid earning", "Gain payé", "مبلغ مدفوع"],
+["No paid earning without a pay slip", "Aucun paiement effectué sans fiche de paiement", "لا يوجد مبلغ مدفوع بدون قسيمة دفع"],
+["Choose a collaborator.", "Choisissez un collaborateur.", "اختر متعاونًا."],
 ["Documents issued by Campus Étudiant and signed electronically.", "Documents délivrés par Campus Étudiant et signés électroniquement.", "مستندات صادرة عن كامبوس إتوديون وموقعة إلكترونيًا."],
 ["No student selected", "Aucun étudiant sélectionné", "لم يتم تحديد طالب"],
 ["Attach receipt", "Joindre le reçu", "إرفاق الإيصال"],
