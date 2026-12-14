@@ -1794,6 +1794,7 @@ async function wkAct(d,btn){
   case"revoke":{if(!two())return;await db.doc("workers/"+id).update({status:"rejected",decidedAt:Date.now()});w.status="rejected";st.wsel=null;toast(q("Access removed",LANG));render();return}
   case"sync":{const n=await wkSync(w);await wkLoad(id);toast(q("Students synced",LANG)+": "+n);return}
   case"link":{const f=$("#wk_ls").value;if(!f)return;await db.doc("students/"+f).update({refBy:w.ref});await wkSync(w);await wkLoad(id);toast(q("Student linked",LANG));return}
+  case"unlink":{if(!two())return;await db.doc("workers/"+id+"/clients/"+d.p).delete();try{await db.doc("students/"+d.p).update({refBy:""})}catch(e){console.error(e)}await wkLoad(id);toast(q("Student unlinked",LANG));return}
   case"tadd":{const t=wkV("wt_t"),due=wkV("wt_d");if(!t)return;await db.doc("workers/"+id+"/tasks/"+gid()).set({t,due,st:"todo",at:Date.now()});await wkLoad(id);toast(q("Task added",LANG));return}
   case"tdel":{if(!two())return;await db.doc("workers/"+d.p+"/tasks/"+id).delete();await wkLoad(d.p);return}
   case"tnext":{const t=WK.tasks.find(x=>x.id===id);if(!t)return;const n=t.st==="todo"?"doing":t.st==="doing"?"done":"todo";await db.doc("workers/"+UID+"/tasks/"+id).update({st:n,sat:Date.now()});t.st=n;render();return}
@@ -1833,7 +1834,7 @@ V.workers=function(){if(st.role!=="admin")return"";
  const w=A.find(x=>x.id===st.wsel);if(w){if(!WK.det[w.id]&&!WK.ld[w.id]){WK.ld[w.id]=1;wkLoad(w.id)}const D=WK.det[w.id]||{tasks:[],earn:[],cl:[]},sm=wkSum(D.earn),link=wkLink(w.ref||""),lk=S.filter(x=>x.fid&&!D.cl.some(c=>c.id===x.fid));
   h+=`<div class="card" style="border-color:#8FD9EC"><h2>${esc(w.name||"")}</h2>
   <p class="mu" style="margin-top:0">${q("Referral link",LANG)}: <code dir="ltr" style="word-break:break-all">${esc(link)}</code> <button class="btn s" data-wk="copy" data-v="${esc(link)}">${q("Copy",LANG)}</button></p>
-  <h3>${q("Students",LANG)}</h3>${D.cl.length?D.cl.map(c=>`<div class="row"><div><b>${esc(c.n||"-")}</b><div class="mu" style="font-size:.82rem">${esc([c.sid,c.c].filter(Boolean).join(" · "))}</div></div>${c.g?pill(c.g,"wr"):""}</div>`).join(""):wkEmpty("No students yet.")}
+  <h3>${q("Students",LANG)}</h3>${D.cl.length?D.cl.map(c=>`<div class="row"><div><b>${esc(c.n||"-")}</b><div class="mu" style="font-size:.82rem">${esc([c.sid,c.c].filter(Boolean).join(" · "))}</div></div><div style="display:flex;gap:8px;align-items:center">${c.g?pill(c.g,"wr"):""}<button class="btn s" data-wk="unlink" data-id="${esc(w.id)}" data-p="${esc(c.id)}">${q("Unlink",LANG)}</button></div></div>`).join(""):wkEmpty("No students yet.")}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px"><button class="btn s" data-wk="sync" data-id="${esc(w.id)}">${q("Sync students",LANG)}</button><div class="f" style="margin:0;min-width:200px"><label for="wk_ls">${q("Link a student",LANG)}</label><select id="wk_ls"><option value=""></option>${lk.map(x=>`<option value="${esc(x.fid)}">${esc(x.name)}${x.uid?" ("+esc(x.uid)+")":""}</option>`).join("")}</select></div><button class="btn s" data-wk="link" data-id="${esc(w.id)}">${q("Link",LANG)}</button></div>
   <h3 style="margin-top:22px">${q("Tasks",LANG)}</h3>${D.tasks.length?D.tasks.map(t=>`<div class="row"><div><b>${esc(t.t)}</b>${t.due?`<div class="mu" style="font-size:.82rem">${esc(t.due)}</div>`:""}</div><div style="display:flex;gap:8px;align-items:center">${wkSt(t.st)}<button class="btn s" data-wk="tdel" data-id="${esc(t.id)}" data-p="${esc(w.id)}">${q("Delete",LANG)}</button></div></div>`).join(""):wkEmpty("No tasks yet.")}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px"><div class="f" style="margin:0;flex:1;min-width:200px"><label for="wt_t">${q("New task",LANG)}</label><input id="wt_t"></div><div class="f" style="margin:0"><label for="wt_d">${q("Due",LANG)}</label><input id="wt_d" type="date"></div><button class="btn p s" data-wk="tadd" data-id="${esc(w.id)}">${q("Add task",LANG)}</button></div>
@@ -1954,6 +1955,8 @@ const DICT=[
 ["Click again to delete forever", "Cliquez encore pour supprimer définitivement", "اضغط مجددًا للحذف نهائيًا"],
 ["Document deleted", "Document supprimé", "تم حذف المستند"],
 ["Could not delete the document", "Impossible de supprimer le document", "تعذّر حذف المستند"],
+["Unlink", "Délier", "إلغاء الربط"],
+["Student unlinked", "Étudiant délié", "تم إلغاء ربط الطالب"],
 ["Delete collaborator", "Supprimer le collaborateur", "حذف المتعاون"],
 ["Collaborator deleted", "Collaborateur supprimé", "تم حذف المتعاون"],
 ["This collaborator already started working. Access removed, records kept.", "Ce collaborateur a déjà commencé à travailler. Accès retiré, historique conservé.", "هذا المتعاون بدأ العمل بالفعل. تم سحب الصلاحية وحفظ السجلات."],
