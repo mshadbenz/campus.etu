@@ -1558,6 +1558,9 @@ async function sgBuild(o){
   String(o.body||"").split("\n").forEach(raw=>{
    if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),10.5,TW);ens(ls.length*15+14);y-=8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});return}
    if(!raw.trim()){y-=7;return}
+   if(raw.indexOf("**")>=0){const tk=[],spw=F.widthOfTextAtSize(" ",10);let trail=false;raw.split(/(\*\*[^*]+\*\*)/).forEach(seg=>{const b=/^\*\*[^*]+\*\*$/.test(seg),t=b?seg.slice(2,-2):seg,re=/(\s*)(\S+)/g;let m,first=true;while((m=re.exec(t))){tk.push({w:sgTxt(b?FB:F,m[2]),b,sp:m[1].length>0||(first&&trail)});first=false}if(t.length)trail=/\s$/.test(t)||(!/\S/.test(t)&&trail)});
+    const lines=[];let cur=[],x=0;tk.forEach(k=>{const fo=k.b?FB:F,w=fo.widthOfTextAtSize(k.w,10),gap=cur.length&&k.sp?spw:0;if(cur.length&&x+gap+w>TW){lines.push(cur);cur=[];x=0}const g2=cur.length&&k.sp?spw:0;cur.push({...k,x:x+g2,fo});x+=g2+w});if(cur.length)lines.push(cur);
+    lines.forEach(ln=>{ens(14);ln.forEach(k=>page.drawText(k.w,{x:TX+k.x,y:y-12,size:10,font:k.fo,color:k.b?NAVY:INK}));y-=14});return}
    sgWrap(F,raw,10,TW).forEach(l=>{ens(14);page.drawText(l,{x:TX,y:y-12,size:10,font:F,color:INK});y-=14})});
   if(o.rows&&o.rows.length){y-=6;
    const am=o.rows[0],rest=o.rows.slice(1),aw=T(am[1]),wd=T(o.words||"");
@@ -1792,7 +1795,7 @@ function wkPick(p,id){const i=document.createElement("input");i.type="file";i.ac
 function wkView(rc){try{const u=atob(rc.d),a=new Uint8Array(u.length);for(let i=0;i<u.length;i++)a[i]=u.charCodeAt(i);const url=URL.createObjectURL(new Blob([a],{type:rc.t||"application/octet-stream"}));const w=window.open(url,"_blank");if(!w){const l=document.createElement("a");l.href=url;l.download=rc.n||"receipt";l.click()}setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){toast(q("Could not open the receipt.",LANG))}}
 async function wkPayslip(w,e,p){
  try{toast(q("Preparing…",LANG),60000);await sgLibs();const db=await getDB(),ms=Date.now(),code=sgCode(),no=await sgNumber(db,"payslip"),cu=e.cu||"DA",num=Math.round((+e.a||0)*100)/100,amt=sgMoney(num,cu,"fr"),words=sgWords(num+(cu==="EUR"?" EUR":" DA")),sv=LS.get("ce_sgsigner")||{},sn=sv.n||"Mohammed Djalti-Benziane",sr=sv.r||"Fondateur et PDG de Campus \u00c9tudiant",title="Fiche de paiement",pd=sgDate(e.pat||ms,"fr-FR");
-  const body="## Collaborateur\nCode collaborateur : "+(w.ref||"-")+"\n\n## Paiement\nD\u00e9signation : "+e.l+"\nMontant : "+amt+(words?" ("+words+")":"")+"\nDate du paiement : "+pd+"\nStatut : Pay\u00e9\n\nCampus \u00c9tudiant atteste avoir vers\u00e9 \u00e0 "+w.name+" la somme de "+amt+" au titre de : "+e.l+". Le justificatif de paiement est conserv\u00e9 dans le dossier de Campus \u00c9tudiant.";
+  const body="## Collaborateur\nCode collaborateur : "+(w.ref||"-")+"\n\n## Paiement\nD\u00e9signation : "+e.l+"\nMontant : "+amt+(words?" ("+words+")":"")+"\nDate du paiement : "+pd+"\nStatut : Pay\u00e9\n\n**Campus \u00c9tudiant** atteste avoir vers\u00e9 \u00e0 **"+w.name+"** la somme de **"+amt+"** au titre de : "+e.l+". Le justificatif de paiement est conserv\u00e9 dans le dossier de **Campus \u00c9tudiant**.";
   const bytes=await sgBuild({src:null,srcName:null,title,body,rows:null,no,code,ms,holder:w.name||"",rc:null,sid:w.ref||"",country:"",signer:sn,role:sr});
   const hash=await sgHex(bytes),b64=sgB64(bytes),CH=600000,n=Math.ceil(b64.length/CH),b=db.batch();
   for(let i=0;i<n;i++)b.set(db.doc("students/"+p+"/signedfiles/"+code+"_"+i),{code,i,n,d:b64.slice(i*CH,(i+1)*CH),at:ms});
@@ -1802,7 +1805,7 @@ async function wkPayslip(w,e,p){
   if(Array.isArray(SGN[p]))SGN[p].unshift(meta);sgSave(bytes,sgFname(meta));await wkLoad(p);toast(q("Pay slip created",LANG))}catch(err){console.error(err);toast(q("Could not create the pay slip.",LANG),6000)}}
 async function wkAttest(w){
  try{toast(q("Preparing…",LANG),60000);await sgLibs();const db=await getDB(),ms=Date.now(),code=sgCode(),no=await sgNumber(db,"collab"),sv=LS.get("ce_sgsigner")||{},sn=sv.n||"Mohammed Djalti-Benziane",sr=sv.r||"Fondateur et PDG de Campus \u00c9tudiant",title="Attestation de collaboration",since=sgDate(w.decidedAt||w.at||ms,"fr-FR");
-  const body="## Objet\nCampus \u00c9tudiant, agence de conseil \u00e9ducatif, atteste que "+w.name+", code collaborateur "+(w.ref||"-")+", collabore avec son \u00e9quipe en qualit\u00e9 de collaborateur depuis le "+since+".\n\nCette attestation est d\u00e9livr\u00e9e \u00e0 l\u2019int\u00e9ress\u00e9(e) pour servir et valoir ce que de droit.";
+  const body="**Campus \u00c9tudiant**, agence de conseil \u00e9ducatif, atteste que **"+w.name+"**, code collaborateur **"+(w.ref||"-")+"**, collabore avec son \u00e9quipe en qualit\u00e9 de collaborateur depuis le "+since+".\n\nCette attestation est d\u00e9livr\u00e9e \u00e0 l\u2019int\u00e9ress\u00e9(e) pour servir et valoir ce que de droit.";
   const bytes=await sgBuild({src:null,srcName:null,title,body,rows:null,no,code,ms,holder:w.name||"",rc:null,sid:w.ref||"",country:"",signer:sn,role:sr});
   const hash=await sgHex(bytes),b64=sgB64(bytes),CH=600000,n=Math.ceil(b64.length/CH),b=db.batch();
   for(let i=0;i<n;i++)b.set(db.doc("students/"+w.id+"/signedfiles/"+code+"_"+i),{code,i,n,d:b64.slice(i*CH,(i+1)*CH),at:ms});
