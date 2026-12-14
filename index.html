@@ -1522,10 +1522,12 @@ function sgWrap(font,text,size,w){const out=[];sgTxt(font,text).split("\n").forE
 function sgQR(page,url,x,y,size){const {rgb}=PDFLib,qr=qrcode(0,"M");qr.addData(url);qr.make();const n=qr.getModuleCount(),c=size/(n+2);
  page.drawRectangle({x,y,width:size,height:size,color:rgb(1,1,1)});
  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(qr.isDark(r,k))page.drawRectangle({x:x+(k+1)*c,y:y+size-(r+2)*c,width:c+0.2,height:c+0.2,color:rgb(0.03,0.08,0.2)})}
+const SGFB={};
+async function sgFont(){if(SGFB.r&&SGFB.b&&window.fontkit)return;if(!window.fontkit)await sgLoadJs("/vendor/fontkit.umd.min.js");const g=async u=>{const r=await fetch(u);if(!r.ok)throw new Error("font "+r.status);return new Uint8Array(await r.arrayBuffer())};SGFB.r=await g("/vendor/fonts/trad-regular.ttf");SGFB.b=await g("/vendor/fonts/trad-bold.ttf")}
 async function sgBuild(o){
  const {PDFDocument,StandardFonts,rgb,degrees}=PDFLib;SGBAD.n=0;
  const pdf=await PDFDocument.create();
- const F=await pdf.embedFont(StandardFonts.Helvetica),FB=await pdf.embedFont(StandardFonts.HelveticaBold);
+ let F,FB;try{await sgFont();pdf.registerFontkit(window.fontkit);F=await pdf.embedFont(SGFB.r,{subset:true});FB=await pdf.embedFont(SGFB.b,{subset:true})}catch(e){console.error("font",e);F=await pdf.embedFont(StandardFonts.Helvetica);FB=await pdf.embedFont(StandardFonts.HelveticaBold)}
  const logo=await pdf.embedPng(LOGO);
  const NAVY=rgb(0.06,0.06,0.06),GRAY=rgb(0.32,0.41,0.49),LINE=rgb(0.83,0.91,0.94),RED=rgb(0.75,0.1,0.1),W=595.28,H=841.89,M=52,CW=W-2*M,FOOT=96;
  const dTxt=sgDate(o.ms,"fr-FR"),d2=n=>String(n).padStart(2,"0"),dd=new Date(o.ms),stamp=d2(dd.getDate())+"/"+d2(dd.getMonth()+1)+"/"+dd.getFullYear()+" "+d2(dd.getHours())+":"+d2(dd.getMinutes());
