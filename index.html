@@ -1826,7 +1826,7 @@ async function wkAct(d,btn){
  if(d.wk==="psdl"){const e=wkFind(d.id);if(e&&e.ps)wkPsDl(d.p||UID,e.ps);return}
  if(d.wk==="psnew"){const e=wkFind(d.id),w=WK.list.find(x=>x.id===d.p);if(e&&w&&e.s==="paid"&&!e.ps)wkPayslip(w,e,d.p);return}
  if(d.wk==="ercup"){wkPick(d.p,d.id);return}
- if(d.wk==="epaid"&&d.v==="paid"){const e=wkFind(d.id);if(!e||!e.rc){toast(q("Attach the receipt first",LANG),5000);return}try{const db=await getDB();await db.doc("workers/"+d.p+"/earnings/"+d.id).update({s:"paid",pat:Date.now()});await wkLoad(d.p);toast(q("Marked as paid",LANG))}catch(x){console.error(x);toast(q("Upload failed. Check your connection and try again.",LANG),6000)}return}
+ if(d.wk==="epaid"&&d.v==="paid"){try{const db=await getDB();await db.doc("workers/"+d.p+"/earnings/"+d.id).update({s:"paid",pat:Date.now()});await wkLoad(d.p);toast(q("Marked as paid",LANG))}catch(x){console.error(x);toast(q("Upload failed. Check your connection and try again.",LANG),6000)}return}
  if(d.wk==="ercv"){const e=[...(WK.earn||[]),...Object.values(WK.det).flatMap(x=>x.earn||[])].find(x=>x.id===d.id);if(e&&e.rc)wkView(e.rc);return}
  if(d.wk==="chip"){const on=btn.dataset.on==="1";btn.dataset.on=on?"0":"1";btn.setAttribute("aria-pressed",on?"false":"true");btn.style.background=on?"#fff":"#1AA3C6";btn.style.color=on?"#12264A":"#fff";return}
  const db=await getDB(),id=d.id,w=WK.list.find(x=>x.id===id)||WK.rec,two=t=>{if(btn.dataset.cf!=="1"){btn.dataset.cf="1";const o=btn.textContent;btn.textContent=q("Click again to confirm",LANG);setTimeout(()=>{if(btn.isConnected){btn.dataset.cf="";btn.textContent=o}},4000);return false}return true};
