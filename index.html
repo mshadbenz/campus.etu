@@ -1124,7 +1124,7 @@ function openCrop(im,done){const C=300,D=260,prev=document.activeElement,m=docum
  m.querySelector("[data-cok]").addEventListener("click",()=>{const o=document.createElement("canvas"),k=256/D,w=im.width*sc(),h=im.height*sc();o.width=o.height=256;const c=o.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,256,256);c.drawImage(im,((C/2+ox-w/2)-(C-D)/2)*k,((C/2+oy-h/2)-(C-D)/2)*k,w*k,h*k);const url=o.toDataURL("image/jpeg",.88);close();done(url)});
  R.appendChild(m);document.body.style.overflow="hidden";document.addEventListener("keydown",esc);draw();cv.focus()}
 function acct(){const stu=st.role==="student",wk=st.role==="worker",u=me()||{};
- $("#aw").innerHTML=`<button class="acct" data-acc aria-label="Account" aria-expanded="${st.acc}">${stu&&u.photo?`<img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover">`:`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`}</button>`+(st.acc?`<div class="bpanel apn" role="region" aria-label="Account"><div class="bph">${av(stu?u:wk?{name:WKN()}:{name:"Campus Etudiant"},40)}<div><b>${stu?esc(u.name):wk?esc(WKN()):"Admin team"}</b>${stu?`<div class="mu" style="font-size:.78rem">${esc(u.email)}</div>`:""}</div></div>${stu?`<button class="bi" data-as>Account settings</button>`:""}${stu||wk?"":`<button class="bi" data-t="settings">${q("Admin settings",LANG)}</button>`}<button class="bi" data-lo>Log out</button></div>`:"")}
+ $("#aw").innerHTML=`<button class="acct" data-acc aria-label="Account" aria-expanded="${st.acc}">${stu&&u.photo?`<img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover">`:`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`}</button>`+(st.acc?`<div class="bpanel apn" role="region" aria-label="Account"><div class="bph">${av(stu?u:wk?{name:WKN()}:{name:"Campus Etudiant"},40)}<div><b>${stu?esc(u.name):wk?esc(WKN()):"Admin team"}</b>${stu?`<div class="mu" style="font-size:.78rem">${esc(u.email)}</div>`:""}</div></div>${stu?`<button class="bi" data-as>Account settings</button>`:""}${AUTH&&(stu||wk)?`<button class="bi" data-mode="${stu?"worker":"student"}">${q(stu?"Switch to collaborator":"Switch to student",LANG)}</button>`:""}${stu||wk?"":`<button class="bi" data-t="settings">${q("Admin settings",LANG)}</button>`}<button class="bi" data-lo>Log out</button></div>`:"")}
 function nav(){$("#hdt").textContent=st.role==="admin"?"Admin portal":st.role==="worker"?"Worker portal":"Student portal";$("#prof").innerHTML=st.role==="worker"?wkProf():st.role==="admin"?`${av({name:"Campus Etudiant"},44)}<div><b>Admin team</b></div>`:`${av(me(),44)}<div><b>${esc(me().name)}</b>${me().uid?`<small>${esc(me().uid)}</small>`:""}</div>`;
  $("#nav").innerHTML=TABS[st.role].filter(t=>t[0]!=="income"||isOwner()).map(([k,l])=>{let n=newIds(st.role,k).length;
  n=Math.max(n,N[st.role].filter(x=>x.tab===k&&!x.s).length);return `<button class="nav ${st.tab===k||(k==="students"&&st.tab==="profile")||(k==="applications"&&st.tab==="appview")?"on":""}" data-t="${k}">${l}${n?`<span class="n">${n}</span>`:""}</button>`}).join("")}
@@ -1760,7 +1760,11 @@ function wkProf(){return `${av({name:WKN()},44)}<div><b>${esc(WKN())}</b>${WK.re
 (function wkCapRef(){const f=()=>{try{const m=(location.hash+location.search).match(/[?&]ref=([A-Za-z0-9-]{3,20})/);if(m)localStorage.setItem("ce_ref",m[1].toUpperCase())}catch(_){}};f();addEventListener("hashchange",f)})();
 const wkRefGet=()=>{try{return localStorage.getItem("ce_ref")||""}catch(_){return""}};
 function wkCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";for(;;){const c="W-"+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>a[x%a.length]).join("");if(!WK.list.some(w=>w.ref===c))return c}}
-async function wkCheck(u){if(!AUTH||st.role!=="student")return;try{const db=await getDB(),sn=await db.doc("workers/"+u.uid).get();if(sn.exists&&sn.data().status==="approved"){st.role="worker";st.tab=TABS.worker[0][0]}}catch(e){console.error(e)}}
+const modeGet=()=>{try{return sessionStorage.getItem("ce_mode")||""}catch(_){return""}};
+function modeAsk(host,u){const b=(m,t,d)=>`<button type="button" data-m="${m}" style="display:block;width:100%;text-align:start;padding:16px 18px;margin-top:12px;border:1px solid #CFE3EA;border-radius:14px;background:#fff;font:inherit;cursor:pointer"><b style="font-size:1.05rem;color:#12264A">${q(t,LANG)}</b><div style="color:#52697C;font-size:.88rem;margin-top:2px">${q(d,LANG)}</div></button>`;
+ host.innerHTML=`<div style="max-width:460px;margin:70px auto;padding:0 20px;color:#12264A;text-align:center"><h2>${q("How do you want to sign in?",LANG)}</h2><p style="color:#52697C">${esc(u.email||"")}</p>${b("student","I am a student","Follow my application, documents and payments.")}${b("worker","I am a collaborator","Work with the Campus Étudiant team.")}</div>`;
+ host.querySelectorAll("[data-m]").forEach(x=>x.addEventListener("click",()=>{try{sessionStorage.setItem("ce_mode",x.dataset.m)}catch(_){}sync()}))}
+async function wkCheck(u){if(!AUTH||st.role!=="student"||modeGet()!=="worker")return;try{const db=await getDB(),sn=await db.doc("workers/"+u.uid).get();if(sn.exists&&sn.data().status==="approved"){st.role="worker";st.tab=TABS.worker[0][0]}}catch(e){console.error(e)}}
 async function wkLive(db,u){
  await new Promise(res=>{let f=true;UNS.push(db.doc("workers/"+u.uid).onSnapshot(sn=>{WK.rec=sn.exists?{id:sn.id,...sn.data()}:null;if(f){f=false;res()}else softRender()},()=>{if(f){f=false;res()}}))});
  const sub=(p,k)=>UNS.push(db.collection("workers/"+u.uid+"/"+p).onSnapshot(r=>{WK[k]=r.docs.map(x=>({id:x.id,...x.data()}));softRender()},()=>{}));
@@ -1838,7 +1842,7 @@ V.workers=function(){if(st.role!=="admin")return"";
 
 const onClick=e=>{if(!R||!R.isConnected)return;if(st.acc&&!e.target.closest("#aw")){st.acc=false;acct()}
  const b=e.target.closest("button");if(!b){if(st.bell&&!e.target.closest("#bw")){st.bell=false;bell()}return}const s=cur(),d=b.dataset;
- if(d.wk!==undefined){wkAct(d,b);return}if(d.exs!==undefined){exportStudents();return}if(d.sf!==undefined){saveFolders([s]);return}if(d.sgnew!==undefined&&st.role==='admin'){sgOpen(s);return}if(d.sgdl!==undefined){sgDownload(s,d.sgdl);return}if(d.sgrv!==undefined&&st.role==='admin'){sgRevoke(s,d.sgrv,b);return}if(d.sgdel!==undefined&&st.role==='admin'){sgDelete(s,d.sgdel,b);return}if(d.auto!==undefined){autoToggle();return}if(d.autooff!==undefined){autoOff();return}if(d.sfa!==undefined){saveFolders(S);return}
+ if(d.mode!==undefined){try{sessionStorage.setItem("ce_mode",d.mode)}catch(_){}location.reload();return}if(d.wk!==undefined){wkAct(d,b);return}if(d.exs!==undefined){exportStudents();return}if(d.sf!==undefined){saveFolders([s]);return}if(d.sgnew!==undefined&&st.role==='admin'){sgOpen(s);return}if(d.sgdl!==undefined){sgDownload(s,d.sgdl);return}if(d.sgrv!==undefined&&st.role==='admin'){sgRevoke(s,d.sgrv,b);return}if(d.sgdel!==undefined&&st.role==='admin'){sgDelete(s,d.sgdel,b);return}if(d.auto!==undefined){autoToggle();return}if(d.autooff!==undefined){autoOff();return}if(d.sfa!==undefined){saveFolders(S);return}
  if(d.ext!==undefined){exportTx();return}
  if(d.bk!==undefined){exportBackup();return}
  if(d.gcn!==undefined){const c=$("#gcn_c");if(!c||!c.checked){toast(q("Please tick the box to continue.",LANG));return}const t=S[0];t.consent={at:Date.now(),v:CONSENT_VER};return render()}
@@ -1947,6 +1951,13 @@ const DICT=[
 ["Click again to delete forever", "Cliquez encore pour supprimer définitivement", "اضغط مجددًا للحذف نهائيًا"],
 ["Document deleted", "Document supprimé", "تم حذف المستند"],
 ["Could not delete the document", "Impossible de supprimer le document", "تعذّر حذف المستند"],
+["How do you want to sign in?", "Comment souhaitez-vous vous connecter ?", "كيف تريد تسجيل الدخول؟"],
+["I am a student", "Je suis étudiant", "أنا طالب"],
+["Follow my application, documents and payments.", "Suivre mon dossier, mes documents et mes paiements.", "متابعة ملفي ووثائقي ومدفوعاتي."],
+["I am a collaborator", "Je suis collaborateur", "أنا متعاون"],
+["Work with the Campus Étudiant team.", "Travailler avec l’équipe Campus Étudiant.", "العمل مع فريق كامبوس إيتوديان."],
+["Switch to collaborator", "Passer en mode collaborateur", "التبديل إلى وضع المتعاون"],
+["Switch to student", "Passer en mode étudiant", "التبديل إلى وضع الطالب"],
 ["Collaborate", "Collaborer", "التعاون"],
 ["Workers", "Collaborateurs", "المتعاونون"],
 ["Worker portal", "Espace collaborateur", "فضاء المتعاون"],
@@ -2323,7 +2334,7 @@ function unmount(){detach();R=null;document.body.classList.remove("dash-on")}
 function identify(u){const em=(u.email||"").toLowerCase();
  st.role=ADMINS.map(x=>String(x).toLowerCase()).includes(em)?"admin":"student";st.tab=TABS[st.role][0][0];
  if(st.role==="student"&&!AUTH){S[0].name=u.displayName||S[0].name;S[0].email=u.email||S[0].email}}
-async function doLogout(){try{await PQ}catch(e){}st.gate=null;idUid=null;identified=false;stopLive();try{if(window.firebase&&firebase.apps&&firebase.apps.length)await firebase.auth().signOut()}catch(e){}location.hash="#/login"}
+async function doLogout(){try{await PQ}catch(e){}try{sessionStorage.removeItem("ce_mode")}catch(e){}st.gate=null;idUid=null;identified=false;stopLive();try{if(window.firebase&&firebase.apps&&firebase.apps.length)await firebase.auth().signOut()}catch(e){}location.hash="#/login"}
 function sync(){
  const host=document.getElementById("dash");
  if(!host||!isDash()){unmount();return}
@@ -2334,7 +2345,7 @@ function sync(){
  fbLoad().then(a=>{a.onAuthStateChanged(async u=>{if(done)return;done=true;
    if(!document.body.contains(host))return;
    if(!u){location.hash="#/login";return}
-   if(idUid!==u.uid){identify(u);await wkCheck(u);idUid=u.uid;identified=true;try{await liveInit(u)}catch(e){idUid=null;identified=false;failLive(host,e);return}}
+   if(idUid!==u.uid){identify(u);if(st.role==="student"&&!modeGet()){modeAsk(host,u);return}await wkCheck(u);idUid=u.uid;identified=true;try{await liveInit(u)}catch(e){idUid=null;identified=false;failLive(host,e);return}if(st.role==="student"&&modeGet()==="worker")st.tab="collab"}
    if(!document.body.contains(host))return;mount(host)})}).catch(()=>{location.hash="#/login"});
 }
 function wireAuth(){
