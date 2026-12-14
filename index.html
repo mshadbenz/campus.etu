@@ -1764,7 +1764,8 @@ const modeGet=()=>{try{return sessionStorage.getItem("ce_mode")||""}catch(_){ret
 function modeAsk(host,u){const b=(m,t,d)=>`<button type="button" data-m="${m}" style="display:block;width:100%;text-align:start;padding:16px 18px;margin-top:12px;border:1px solid #CFE3EA;border-radius:14px;background:#fff;font:inherit;cursor:pointer"><b style="font-size:1.05rem;color:#12264A">${q(t,LANG)}</b><div style="color:#52697C;font-size:.88rem;margin-top:2px">${q(d,LANG)}</div></button>`;
  host.innerHTML=`<div style="max-width:460px;margin:70px auto;padding:0 20px;color:#12264A;text-align:center"><h2>${q("How do you want to sign in?",LANG)}</h2><p style="color:#52697C">${esc(u.email||"")}</p>${b("student","I am a student","Follow my application, documents and payments.")}${b("worker","I am a collaborator","Work with the Campus Étudiant team.")}</div>`;
  host.querySelectorAll("[data-m]").forEach(x=>x.addEventListener("click",()=>{try{sessionStorage.setItem("ce_mode",x.dataset.m)}catch(_){}sync()}))}
-async function wkCheck(u){if(!AUTH||st.role!=="student"||modeGet()!=="worker")return;try{const db=await getDB(),sn=await db.doc("workers/"+u.uid).get();if(sn.exists&&sn.data().status==="approved"){st.role="worker";st.tab=TABS.worker[0][0]}}catch(e){console.error(e)}}
+async function wkRequest(db,u){const em=u.email||"",rec={uid:u.uid||UID,email:em,name:(u.displayName||em.split("@")[0]||"Collaborator").slice(0,120),phone:"",city:"",msg:"",status:"pending",at:Date.now()};await db.doc("workers/"+rec.uid).set(rec);WK.rec={id:rec.uid,...rec}}
+async function wkCheck(u){if(!AUTH||st.role!=="student"||modeGet()!=="worker")return;try{const db=await getDB(),sn=await db.doc("workers/"+u.uid).get();if(!sn.exists){await wkRequest(db,u)}else if(sn.data().status==="approved"){st.role="worker";st.tab=TABS.worker[0][0]}}catch(e){console.error(e)}}
 async function wkLive(db,u){
  await new Promise(res=>{let f=true;UNS.push(db.doc("workers/"+u.uid).onSnapshot(sn=>{WK.rec=sn.exists?{id:sn.id,...sn.data()}:null;if(f){f=false;res()}else softRender()},()=>{if(f){f=false;res()}}))});
  const sub=(p,k)=>UNS.push(db.collection("workers/"+u.uid+"/"+p).onSnapshot(r=>{WK[k]=r.docs.map(x=>({id:x.id,...x.data()}));softRender()},()=>{}));
@@ -1778,13 +1779,12 @@ async function wkSync(w){const db=await getDB(),sn=await db.collection("students
  sn.docs.forEach(x=>{const d=typeof x.data==="function"?x.data():x.data,id=x.id||d.__id,L=stagesFor({country:d.country});n++;b.set(db.doc("workers/"+w.id+"/clients/"+id),{n:d.name||"",sid:d.uid||"",c:d.country||"",lv:d.level||"",g:String(L[d.stage||0]||L[0]||""),at:d.createdAt||0,t:Date.now()})});
  await b.commit();return n}
 async function wkAct(d,btn){
+ if(d.wk==="chip"){const on=btn.dataset.on==="1";btn.dataset.on=on?"0":"1";btn.setAttribute("aria-pressed",on?"false":"true");btn.style.background=on?"#fff":"#1AA3C6";btn.style.color=on?"#12264A":"#fff";return}
  const db=await getDB(),id=d.id,w=WK.list.find(x=>x.id===id)||WK.rec,two=t=>{if(btn.dataset.cf!=="1"){btn.dataset.cf="1";const o=btn.textContent;btn.textContent=q("Click again to confirm",LANG);setTimeout(()=>{if(btn.isConnected){btn.dataset.cf="";btn.textContent=o}},4000);return false}return true};
  try{
  switch(d.wk){
-  case"apply":{const name=wkV("wk_n"),phone=wkV("wk_p"),city=wkV("wk_c"),msg=wkV("wk_m"),er=$("#wk_e");
-   if(name.length<2||msg.length<10){er.textContent=q("Enter your name and a short message (at least 10 characters).",LANG);return}
-   const rec={uid:UID,email:(CU&&CU.email)||"",name,phone,city,msg,status:"pending",at:Date.now()};await db.doc("workers/"+UID).set(rec);WK.rec={id:UID,...rec};toast(q("Request sent",LANG));render();return}
-  case"again":{await db.doc("workers/"+UID).delete();WK.rec=null;render();return}
+  case"apply":{await wkRequest(db,CU||{uid:UID});toast(q("Request sent",LANG));render();return}
+  case"again":{await db.doc("workers/"+UID).delete();await wkRequest(db,CU||{uid:UID});render();return}
   case"enter":return wkEnter();
   case"copy":{try{await navigator.clipboard.writeText(d.v)}catch(_){}toast(q("Copied",LANG));return}
   case"ok":case"no":{if(!w)return;const upd={status:d.wk==="ok"?"approved":"rejected",decidedAt:Date.now()};if(d.wk==="ok"&&!w.ref)upd.ref=wkCode();await db.doc("workers/"+id).update(upd);Object.assign(w,upd);toast(q(d.wk==="ok"?"Worker approved":"Request rejected",LANG));render();return}
@@ -1814,8 +1814,9 @@ V.wk_tasks=wkGuard(function(){const L=WK.tasks.slice().sort((a,b)=>(a.st==="done
 V.wk_earn=wkGuard(function(){const L=WK.earn.slice().sort((a,b)=>(b.at||0)-(a.at||0)),sm=wkSum(L);
  return head(q("Earnings",LANG),q("Amounts the team owes you and what was already paid.",LANG))+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px"><div class="card"><div class="mu">${q("To be paid",LANG)}</div><h2 style="margin:6px 0 0">${esc(wkSumTxt(sm,"due"))}</h2></div><div class="card"><div class="mu">${q("Already paid",LANG)}</div><h2 style="margin:6px 0 0">${esc(wkSumTxt(sm,"paid"))}</h2></div></div><div class="card">${L.length?L.map(e=>`<div class="row"><div><b>${esc(e.l)}</b><div class="mu" style="font-size:.82rem">${esc(wkDt(e.at))}</div></div><div style="display:flex;gap:8px;align-items:center"><b>${esc(wkMoney(e.a,e.cu))}</b>${pill(q(e.s==="paid"?"Paid":"Due",LANG),e.s==="paid"?"ok":"wr")}</div></div>`).join(""):wkEmpty("No earnings yet.")}</div>`});
 V.wk_profile=wkGuard(function(){const r=WK.rec;return head(q("Profile",LANG),q("Your details. The team sees changes right away.",LANG))+`<div class="card"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:720px">${wkF("wp_n",q("Full name",LANG),r.name)}${wkF("wp_p",q("Phone / WhatsApp",LANG),r.phone)}${wkF("wp_c",q("City",LANG),r.city)}<div class="f"><label>${q("Email",LANG)}</label><input value="${esc(r.email||"")}" disabled></div></div><p style="margin:14px 0 0"><button class="btn p s" data-wk="save">${q("Save",LANG)}</button></p></div>`});
+const WKCH=["Bring students to Campus Étudiant","Help students with their documents and files","Translation and interpreting","Social media and content creation","Customer support (WhatsApp, calls)","University and visa follow-up","Other"];
 V.collab=function(){const r=WK.rec,s=me()||{};
- const body=!WKON()?wkEmpty("Available on the live site."):!r?`<h2>${q("Send a request",LANG)}</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:720px">${wkF("wk_n",q("Full name",LANG),s.name)}${wkF("wk_p",q("Phone / WhatsApp",LANG),s.phone)}${wkF("wk_c",q("City",LANG),s.city)}</div><div class="f" style="max-width:720px"><label for="wk_m">${q("Why do you want to collaborate with us?",LANG)}</label><textarea id="wk_m" rows="4"></textarea></div><p id="wk_e" class="mu" role="alert" style="color:#B5352D;margin:6px 0"></p><button class="btn p" data-wk="apply">${q("Send my request",LANG)}</button>`
+ const body=!WKON()?wkEmpty("Available on the live site."):!r?`<h2>${q("Collaborate with us",LANG)}</h2><p class="mu">${q("One click: we use the details of your account. No form to fill in.",LANG)}</p><button class="btn p" data-wk="apply">${q("Send my request",LANG)}</button>`
   :r.status==="approved"?`<h2>${q("Your request was approved",LANG)} ${wkPill("approved")}</h2><p class="mu">${q("You now have access to the worker dashboard.",LANG)}</p><button class="btn p" data-wk="enter">${q("Open the worker dashboard",LANG)}</button>`
   :r.status==="rejected"?`<h2>${q("Your request was not accepted",LANG)} ${wkPill("rejected")}</h2><p class="mu">${q("You can send a new request.",LANG)}</p><button class="btn s" data-wk="again">${q("Apply again",LANG)}</button>`
   :`<h2>${q("Request received",LANG)} ${wkPill("pending")}</h2><p class="mu" style="margin-bottom:0">${q("We will review your request and you will see the answer here.",LANG)}${r.at?" · "+esc(wkDt(r.at)):""}</p>`;
@@ -1951,6 +1952,17 @@ const DICT=[
 ["Click again to delete forever", "Cliquez encore pour supprimer définitivement", "اضغط مجددًا للحذف نهائيًا"],
 ["Document deleted", "Document supprimé", "تم حذف المستند"],
 ["Could not delete the document", "Impossible de supprimer le document", "تعذّر حذف المستند"],
+["One click: we use the details of your account. No form to fill in.", "Un clic : nous utilisons les informations de votre compte. Aucun formulaire à remplir.", "نقرة واحدة: نستخدم بيانات حسابك. لا يوجد نموذج لتعبئته."],
+["Enter your name and choose at least one option.", "Saisissez votre nom et choisissez au moins une option.", "أدخل اسمك واختر خيارًا واحدًا على الأقل."],
+["How would you like to collaborate with us?", "Comment souhaitez-vous collaborer avec nous ?", "كيف تود التعاون معنا؟"],
+["Add a message (optional)", "Ajouter un message (facultatif)", "أضف رسالة (اختياري)"],
+["Bring students to Campus Étudiant", "Apporter des étudiants à Campus Étudiant", "جلب طلاب إلى كامبوس إيتوديان"],
+["Help students with their documents and files", "Aider les étudiants avec leurs documents et dossiers", "مساعدة الطلاب في وثائقهم وملفاتهم"],
+["Translation and interpreting", "Traduction et interprétariat", "الترجمة الكتابية والفورية"],
+["Social media and content creation", "Réseaux sociaux et création de contenu", "وسائل التواصل وإنشاء المحتوى"],
+["Customer support (WhatsApp, calls)", "Support client (WhatsApp, appels)", "دعم العملاء (واتساب، مكالمات)"],
+["University and visa follow-up", "Suivi universités et visas", "متابعة الجامعات والتأشيرات"],
+["Other", "Autre", "أخرى"],
 ["How do you want to sign in?", "Comment souhaitez-vous vous connecter ?", "كيف تريد تسجيل الدخول؟"],
 ["I am a student", "Je suis étudiant", "أنا طالب"],
 ["Follow my application, documents and payments.", "Suivre mon dossier, mes documents et mes paiements.", "متابعة ملفي ووثائقي ومدفوعاتي."],
