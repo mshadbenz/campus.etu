@@ -1798,6 +1798,7 @@ async function wkAct(d,btn){
   case"sync":{const n=await wkSync(w);await wkLoad(id);toast(q("Students synced",LANG)+": "+n);return}
   case"link":{const f=$("#wk_ls").value;if(!f)return;await db.doc("students/"+f).update({refBy:w.ref});await wkSync(w);await wkLoad(id);toast(q("Student linked",LANG));return}
   case"unlink":{if(!two())return;await db.doc("workers/"+id+"/clients/"+d.p).delete();try{await db.doc("students/"+d.p).update({refBy:""})}catch(e){console.error(e)}await wkLoad(id);toast(q("Student unlinked",LANG));return}
+  case"sug":{const i=$("#we_l");if(i){i.value=d.v;i.focus()}return}
   case"tadd":{const t=wkV("wt_t"),due=wkV("wt_d");if(!t)return;await db.doc("workers/"+id+"/tasks/"+gid()).set({t,due,st:"todo",at:Date.now()});await wkLoad(id);toast(q("Task added",LANG));return}
   case"tdel":{if(!two())return;await db.doc("workers/"+d.p+"/tasks/"+id).delete();await wkLoad(d.p);return}
   case"tnext":{const t=WK.tasks.find(x=>x.id===id);if(!t)return;const n=t.st==="todo"?"doing":t.st==="doing"?"done":"todo";await db.doc("workers/"+UID+"/tasks/"+id).update({st:n,sat:Date.now()});t.st=n;render();return}
@@ -1827,6 +1828,7 @@ V.collab=function(){const r=WK.rec,s=me()||{};
   :r.status==="rejected"?`<h2>${q("Your request was not accepted",LANG)} ${wkPill("rejected")}</h2><p class="mu">${q("You can send a new request.",LANG)}</p><button class="btn s" data-wk="again">${q("Apply again",LANG)}</button>`
   :`<h2>${q("Request received",LANG)} ${wkPill("pending")}</h2><p class="mu" style="margin-bottom:0">${q("We will review your request and you will see the answer here.",LANG)}${r.at?" · "+esc(wkDt(r.at)):""}</p>`;
  return head(q("Collaborate with us",LANG),q("Want to work with Campus Étudiant? Send a request. If it is approved you get a dashboard for team members.",LANG))+`<div class="card">${body}</div>`};
+const WKSUG=["Commission: student registered","Commission: admission obtained","Commission: pre-enrollment completed","Commission: visa obtained","Bonus","Task payment","Monthly salary"];
 V.workers=function(){if(st.role!=="admin")return"";
  if(!WKON())return head(q("Workers",LANG),"")+`<div class="card">${wkEmpty("Available on the live site.")}</div>`;
  const L=WK.list,P=L.filter(w=>w.status==="pending"),A=L.filter(w=>w.status==="approved"),X=L.filter(w=>w.status==="rejected");
@@ -1842,7 +1844,7 @@ V.workers=function(){if(st.role!=="admin")return"";
   <h3 style="margin-top:22px">${q("Tasks",LANG)}</h3>${D.tasks.length?D.tasks.map(t=>`<div class="row"><div><b>${esc(t.t)}</b>${t.due?`<div class="mu" style="font-size:.82rem">${esc(t.due)}</div>`:""}</div><div style="display:flex;gap:8px;align-items:center">${wkSt(t.st)}<button class="btn s" data-wk="tdel" data-id="${esc(t.id)}" data-p="${esc(w.id)}">${q("Delete",LANG)}</button></div></div>`).join(""):wkEmpty("No tasks yet.")}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px"><div class="f" style="margin:0;flex:1;min-width:200px"><label for="wt_t">${q("New task",LANG)}</label><input id="wt_t"></div><div class="f" style="margin:0"><label for="wt_d">${q("Due",LANG)}</label><input id="wt_d" type="date"></div><button class="btn p s" data-wk="tadd" data-id="${esc(w.id)}">${q("Add task",LANG)}</button></div>
   <h3 style="margin-top:22px">${q("Earnings",LANG)}</h3><p class="mu" style="margin-top:0">${q("To be paid",LANG)}: <b>${esc(wkSumTxt(sm,"due"))}</b> · ${q("Already paid",LANG)}: <b>${esc(wkSumTxt(sm,"paid"))}</b></p>${D.earn.length?D.earn.map(e=>`<div class="row"><div><b>${esc(e.l)}</b><div class="mu" style="font-size:.82rem">${esc(wkDt(e.at))}</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(wkMoney(e.a,e.cu))}</b>${pill(q(e.s==="paid"?"Paid":"Due",LANG),e.s==="paid"?"ok":"wr")}<button class="btn s" data-wk="epaid" data-id="${esc(e.id)}" data-p="${esc(w.id)}" data-v="${e.s==="paid"?"due":"paid"}">${q(e.s==="paid"?"Mark as due":"Mark as paid",LANG)}</button><button class="btn s" data-wk="edel" data-id="${esc(e.id)}" data-p="${esc(w.id)}">${q("Delete",LANG)}</button></div></div>`).join(""):wkEmpty("No earnings yet.")}
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px"><div class="f" style="margin:0;flex:1;min-width:200px"><label for="we_l">${q("Description",LANG)}</label><input id="we_l"></div><div class="f" style="margin:0;width:130px"><label for="we_a">${q("Amount",LANG)}</label><input id="we_a" inputmode="decimal"></div><div class="f" style="margin:0"><label for="we_c">${q("Currency",LANG)}</label><select id="we_c"><option>DA</option><option>EUR</option></select></div><button class="btn p s" data-wk="eadd" data-id="${esc(w.id)}">${q("Add",LANG)}</button></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${WKSUG.map(t=>`<button type="button" class="btn s" data-wk="sug" data-v="${esc(q(t,LANG))}" style="font-size:.8rem;padding:5px 11px">${esc(q(t,LANG))}</button>`).join("")}</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><div class="f" style="margin:0;flex:1;min-width:200px"><label for="we_l">${q("Description",LANG)}</label><input id="we_l"></div><div class="f" style="margin:0;width:130px"><label for="we_a">${q("Amount",LANG)}</label><input id="we_a" inputmode="decimal"></div><div class="f" style="margin:0"><label for="we_c">${q("Currency",LANG)}</label><select id="we_c"><option>DA</option><option>EUR</option></select></div><button class="btn p s" data-wk="eadd" data-id="${esc(w.id)}">${q("Add",LANG)}</button></div>
   <p style="margin:22px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn s" data-wk="revoke" data-id="${esc(w.id)}">${q("Remove access",LANG)}</button><button class="btn s" data-wk="wdel" data-id="${esc(w.id)}">${q("Delete collaborator",LANG)}</button></p></div>`}
  if(X.length)h+=`<div class="card"><h2>${q("Rejected or removed",LANG)}</h2>${X.map(w=>`<div class="row"><div>${who(w)}</div><div style="display:flex;gap:8px"><button class="btn s" data-wk="ok" data-id="${esc(w.id)}">${q("Approve",LANG)}</button><button class="btn s" data-wk="wdel" data-id="${esc(w.id)}">${q("Delete",LANG)}</button></div></div>`).join("")}</div>`;
  return h};
@@ -1958,6 +1960,13 @@ const DICT=[
 ["Click again to delete forever", "Cliquez encore pour supprimer définitivement", "اضغط مجددًا للحذف نهائيًا"],
 ["Document deleted", "Document supprimé", "تم حذف المستند"],
 ["Could not delete the document", "Impossible de supprimer le document", "تعذّر حذف المستند"],
+["Commission: student registered", "Commission : étudiant inscrit", "عمولة: تسجيل طالب"],
+["Commission: admission obtained", "Commission : admission obtenue", "عمولة: الحصول على القبول"],
+["Commission: pre-enrollment completed", "Commission : pré-inscription terminée", "عمولة: إتمام التسجيل المسبق"],
+["Commission: visa obtained", "Commission : visa obtenu", "عمولة: الحصول على التأشيرة"],
+["Bonus", "Prime", "مكافأة"],
+["Task payment", "Paiement de tâche", "أجر مهمة"],
+["Monthly salary", "Salaire mensuel", "راتب شهري"],
 ["Unlink", "Délier", "إلغاء الربط"],
 ["Student unlinked", "Étudiant délié", "تم إلغاء ربط الطالب"],
 ["Delete collaborator", "Supprimer le collaborateur", "حذف المتعاون"],
