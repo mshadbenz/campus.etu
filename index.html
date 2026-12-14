@@ -1520,72 +1520,66 @@ async function sgBuild(o){
  const pdf=await PDFDocument.create();
  const F=await pdf.embedFont(StandardFonts.Helvetica),FB=await pdf.embedFont(StandardFonts.HelveticaBold);
  const logo=await pdf.embedPng(LOGO);
- const W=595.28,H=841.89,M=58,CW=W-2*M,BOT=90,K=rgb(.07,.07,.07),GR=rgb(.78,.78,.78),TEAL=rgb(.16,.58,.72),TL=rgb(.9,.96,.98);
- const rc=o.rc,L=rc?SGRC[rc.lang]:null,EN=!!(rc&&rc.lang==="en"),url=SGURL+"?c="+o.code,T=t=>sgTxt(F,t);
- const dTxt=sgDate(o.ms,EN?"en-GB":"fr-FR");
+ const NAVY=rgb(0.06,0.06,0.06),GRAY=rgb(0.32,0.41,0.49),LINE=rgb(0.83,0.91,0.94),RED=rgb(0.75,0.1,0.1),W=595.28,H=841.89,M=52,CW=W-2*M,FOOT=96;
+ const dTxt=sgDate(o.ms,"fr-FR"),d2=n=>String(n).padStart(2,"0"),dd=new Date(o.ms),stamp=d2(dd.getDate())+"/"+d2(dd.getMonth()+1)+"/"+dd.getFullYear()+" "+d2(dd.getHours())+":"+d2(dd.getMinutes());
+ const url=SGURL+"?c="+o.code,T=t=>sgTxt(F,t);
  const fit=(font,t,size,max)=>{const w=font.widthOfTextAtSize(t,size);return w>max?size*max/w:size};
+ const BOX=rgb(0.1,0.1,0.1);
+ const band=(p,big)=>{if(!big)return;
+  const lw=128,lh=lw*logo.height/logo.width;p.drawImage(logo,{x:M-6,y:H-36-lh,width:lw,height:lh});
+  const bx=W-M-170,by=H-90,bw=170,bh=54;p.drawRectangle({x:bx,y:by,width:bw,height:bh,borderColor:BOX,borderWidth:.8});
+  [["CAMPUS \u00c9TUDIANT",FB],["Agence de conseil \u00e9ducatif",F],["+34 607 68 75 17",F],["campus.etu@gmail.com",F]].forEach(([t,f],k)=>{const sz=f===FB?8:7,tw=f.widthOfTextAtSize(t,sz);p.drawText(t,{x:bx+(bw-tw)/2,y:by+bh-13-k*11,size:sz,font:f,color:BOX})})};
+ const addPage=()=>pdf.addPage([W,H]);
  let page,y;
- const header=p=>{const lw=112,lh=lw*logo.height/logo.width;p.drawImage(logo,{x:(W-lw)/2,y:H-36-lh,width:lw,height:lh});
-  ["ADMISSIONS ET VISAS","ÉTUDES À L’ÉTRANGER","campus-etu.com"].forEach((t,i)=>p.drawText(T(t),{x:M,y:H-52-i*10,size:7.5,font:FB,color:K}));
-  const bx=W-M-150,by=H-90,bw=150,bh=52;p.drawRectangle({x:bx,y:by,width:bw,height:bh,borderColor:K,borderWidth:.8});
-  [["CAMPUS ÉTUDIANT",FB,7.5],["Agence de conseil éducatif",F,6.8],["+34 607 68 75 17",F,6.8],["campus.etu@gmail.com",F,6.8]].forEach(([t,f,sz],k)=>{const tt=T(t);p.drawText(tt,{x:bx+(bw-f.widthOfTextAtSize(tt,sz))/2,y:by+bh-12-k*10.5,size:sz,font:f,color:K})})};
- const newPage=first=>{page=pdf.addPage([W,H]);if(first){header(page);y=H-138}else y=H-64};
- const ens=h=>{if(y-h<BOT+14)newPage(false)};
- const centered=(t,font,size,gap)=>{const tt=T(t);ens(size+gap);page.drawText(tt,{x:(W-font.widthOfTextAtSize(tt,size))/2,y:y-size,size,font,color:K});y-=size+gap};
- const title=t=>{const tt=T(t).toUpperCase(),sz=fit(FB,tt,12,CW),tw=FB.widthOfTextAtSize(tt,sz),x=(W-tw)/2;page.drawText(tt,{x,y:y-12,size:sz,font:FB,color:K});page.drawLine({start:{x,y:y-14.5},end:{x:x+tw,y:y-14.5},thickness:.8,color:K});y-=32};
- const heading=t=>{ens(30);y-=6;const tt=T(t);page.drawText(tt,{x:M,y:y-10,size:10,font:FB,color:TEAL});page.drawLine({start:{x:M,y:y-14},end:{x:W-M,y:y-14},thickness:.9,color:K});y-=20};
- const box=rows=>{const R=rows.filter(r=>r[1]);if(!R.length)return;const h=R.length*14+10;ens(h+8);page.drawRectangle({x:M,y:y-h,width:CW,height:h,borderColor:K,borderWidth:.8});
-  R.forEach(([k,v],i)=>{const yy=y-5-i*14,kk=T(k+" :");page.drawText(kk,{x:M+12,y:yy-9,size:9.5,font:F,color:K});const vv=T(v);page.drawText(vv,{x:M+180,y:yy-9,size:fit(FB,vv,9.5,CW-195),font:FB,color:K})});y-=h+8};
- const para=(text,o2)=>{o2=o2||{};const size=o2.size||10,ind=o2.ind==null?26:o2.ind,words=T(text).split(/\s+/).filter(Boolean),wd=s=>F.widthOfTextAtSize(s,size),sp=wd(" "),lines=[];
-  let cur=[],cw=0,first=true;for(const w of words){const ww=wd(w),lim=first?CW-ind:CW;if(cur.length&&cw+sp+ww>lim){lines.push([cur,first]);cur=[w];cw=ww;first=false}else{cw+=(cur.length?sp:0)+ww;cur.push(w)}}
-  if(cur.length)lines.push([cur,first]);
-  lines.forEach(([ws,isF],i)=>{ens(size+5);const x=M+(isF?ind:0),lim=CW-(isF?ind:0);
-   if(i<lines.length-1&&ws.length>1&&!o2.left){const tw=ws.reduce((s,w)=>s+wd(w),0),gap=(lim-tw)/(ws.length-1);let xx=x;ws.forEach(w=>{page.drawText(w,{x:xx,y:y-size,size,font:F,color:K});xx+=wd(w)+gap})}
-   else page.drawText(ws.join(" "),{x,y:y-size,size,font:F,color:K});y-=size+4.4});y-=o2.gap==null?6:o2.gap};
- const closing=()=>{ens(92);y-=8;centered((EN?"Issued electronically on ":"Fait électroniquement le ")+dTxt,F,10,12);centered(String(o.role||"").toUpperCase(),FB,9.5,26);centered(o.signer||"",FB,10,14);centered("/"+o.no+"/",FB,9,0)};
- newPage(true);
+ function ens(h){if(y-h<FOOT+16){page=addPage();y=H-60}}
+ const rowsTable=rows=>{rows.forEach(([k,v])=>{const ls=sgWrap(F,v,10.5,CW-170),h=Math.max(1,ls.length)*14+10;ens(h);
+   page.drawText(T(k),{x:M,y:y-13,size:9.5,font:F,color:GRAY});ls.forEach((l,i)=>page.drawText(l,{x:M+170,y:y-13-i*14,size:10.5,font:FB,color:NAVY}));
+   y-=h;page.drawLine({start:{x:M,y:y+2},end:{x:W-M,y:y+2},thickness:.5,color:LINE})})};
  if(o.src){
-  pdf.removePage(0);
   const srcDoc=await PDFDocument.load(o.src,{ignoreEncryption:true}),emb=await pdf.embedPages(srcDoc.getPages());
-  emb.forEach((e,i)=>{const sz=srcDoc.getPage(i).getSize(),w=sz.width,h=sz.height,k=Math.min((w-44)/w,(h-BOT-8)/h),p=pdf.addPage([w,h]);
-   p.drawPage(e,{x:12+((w-44)-w*k)/2,y:BOT+((h-BOT-8)-h*k)/2,xScale:k,yScale:k})})
- }else if(rc){
-  const pay=L.pay+" ",cur=rc.cu==="EUR"?"EUR":"DA";
-  title(rc.inv?L.invT:L.title);
-  box([[rc.inv?L.invNo:L.no,o.no],[L.date,dTxt],[L.name,o.holder],[L.email,rc.email],[L.phone,rc.phone]]);
-  heading(rc.inv?L.billedDet:L.det);
-  box([[L.pack,rc.pack],[L.inv,rc.inv?"":rc.invRef],[L.meth,rc.method],[L.cur,L.cuN[rc.cu]],[L.tx,rc.inv?"":rc.tx],[L.pd,rc.inv?"":rc.pdate]]);
-  heading(L.sum);
-  const XR=M+112,XD=rc.inv?M+112:M+252,XS=rc.inv?M+345:M+332,XA=W-M;
-  const trow=(c,bold,line,hl,hd)=>{ens(20);const f=bold?FB:F;if(hd)page.drawRectangle({x:M,y:y-19,width:CW,height:19,color:TEAL});else if(hl)page.drawRectangle({x:M,y:y-19,width:CW,height:19,color:TL});const col=hd?rgb(1,1,1):K;page.drawText(T(c[0]),{x:M+4,y:y-13,size:9,font:f,color:col});
-   if(c[1])page.drawText(T(c[1]),{x:XR,y:y-13,size:fit(f,T(c[1]),9,XD-XR-8),font:f,color:col});
-   if(c[2])page.drawText(T(c[2]),{x:XD,y:y-13,size:fit(f,T(c[2]),9,XS-XD-8),font:f,color:col});
-   if(c[3])page.drawText(T(c[3]),{x:XS,y:y-13,size:9,font:f,color:col});
-   const a=T(c[4]);page.drawText(a,{x:XA-4-f.widthOfTextAtSize(a,9.5),y:y-13,size:9.5,font:f,color:col});
-   y-=19;page.drawLine({start:{x:M,y:y+1},end:{x:XA,y:y+1},thickness:line||.5,color:line?K:GR})};
-  trow([L.pay,rc.inv?"":L.cref,rc.inv?L.dueh:L.cdate,L.cst,L.amt+" ("+cur+")"],true,0,false,true);
-  const rows=rc.inv?[...rc.sched.map(x=>[pay+x.n+" "+L.of+" "+rc.N,"",x.date,L.conf,x.amt,0]),[L.totd,"","","",rc.fee,1]]:[[L.fee,"","","",rc.fee,0],...rc.sched.filter(x=>x.st!=="next").map(x=>[pay+x.n+" "+L.of+" "+rc.N,x.ref,x.date,L.st[x.st],x.amt,x.st==="now"?1:0]),[L.bal,"","","",rc.bal,0]];
-  rows.forEach(r=>trow(r,!!r[5],0,!!r[5]));
-  if(rc.words){y-=4;para(L.words+" : "+rc.words,{size:8.5,ind:0,left:true,gap:2})}
-  heading(L.rem);para(rc.inv?L.ri:L.r1+" "+L.r2,{size:9.5});
-  closing();
+  emb.forEach((e,i)=>{const sp=srcDoc.getPage(i),sz=sp.getSize(),w=sz.width,h=sz.height,k=Math.min((w-40)/w,(h-FOOT-10)/h),p=pdf.addPage([w,h]);
+   p.drawPage(e,{x:26+((w-26)-w*k)/2,y:FOOT+((h-FOOT)-h*k)/2,xScale:k,yScale:k})})
  }else{
-  title(o.title);
-  box([["Nom et prénom",o.holder],["Identifiant",o.sid||"-"],["Destination",o.country],["Document N°",o.no],["Date d’émission",dTxt]]);
+  page=addPage();band(page,true);y=H-132;
+  if(o.rc){sgRcDraw(o,page,{F,FB,W,H,M,CW,GRAY,BOX,T,fit,dTxt,url})}else{
+  const ttl=T(o.title).toUpperCase(),tsz=fit(FB,ttl,12,CW),tw=FB.widthOfTextAtSize(ttl,tsz),tx0=(W-tw)/2;
+  page.drawText(ttl,{x:tx0,y:y,size:tsz,font:FB,color:NAVY});page.drawLine({start:{x:tx0,y:y-2},end:{x:tx0+tw,y:y-2},thickness:.8,color:NAVY});y-=22;
+  const info=[["Nom et prénom",o.holder],["Identifiant",o.sid||"-"]];if(o.country)info.push(["Destination",o.country]);info.push(["Document N°",o.no],["Date d’émission",dTxt]);
+  const ih=info.length*14+14;page.drawRectangle({x:M+20,y:y-ih,width:CW-40,height:ih,borderColor:BOX,borderWidth:.9});
+  info.forEach(([k,v],i)=>{const t=T(k+" : "+v);page.drawText(t,{x:M+30,y:y-18-i*14,size:fit(FB,t,10,CW-60),font:FB,color:NAVY})});y-=ih+22;
+  const TX=M+14,TW=CW-28,INK=rgb(0.1,0.1,0.1);
   String(o.body||"").split("\n").forEach(raw=>{
-   if(/^##\s/.test(raw)){heading(raw.slice(3));return}
-   if(!raw.trim()){y-=2;return}
-   para(raw,{ind:raw.length<70?0:26})});
-  closing();
+   if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),10.5,TW);ens(ls.length*15+14);y-=8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});return}
+   if(!raw.trim()){y-=7;return}
+   sgWrap(F,raw,10,TW).forEach(l=>{ens(14);page.drawText(l,{x:TX,y:y-12,size:10,font:F,color:INK});y-=14})});
+  if(o.rows&&o.rows.length){y-=6;
+   const am=o.rows[0],rest=o.rows.slice(1),aw=T(am[1]),wd=T(o.words||"");
+   const bh=wd?70:52;ens(bh+10);
+   page.drawRectangle({x:M+20,y:y-bh,width:CW-40,height:bh,borderColor:BOX,borderWidth:1.2,color:rgb(0.96,0.97,0.98)});
+   const l1=T("MONTANT REÇU"),sz1=fit(FB,aw,20,CW-70);
+   page.drawText(l1,{x:(W-FB.widthOfTextAtSize(l1,8))/2,y:y-15,size:8,font:FB,color:GRAY});
+   page.drawText(aw,{x:(W-FB.widthOfTextAtSize(aw,sz1))/2,y:y-38,size:sz1,font:FB,color:NAVY});
+   if(wd){const ws=fit(F,wd,8.5,CW-70);page.drawText(wd,{x:(W-F.widthOfTextAtSize(wd,ws))/2,y:y-58,size:ws,font:F,color:INK})}
+   y-=bh+16;
+   rest.forEach(([k,v])=>{const ls=sgWrap(FB,k+" : "+v,10.5,TW-20);ens(ls.length*15+4);ls.forEach(l=>{page.drawText(l,{x:TX+20,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});y-=2})}
+  ens(215);y-=26;
+  const pl=T("Fait électroniquement le "+dTxt);page.drawText(pl,{x:(W-F.widthOfTextAtSize(pl,10))/2,y:y-4,size:10,font:F,color:INK});y-=30;
+  [o.role,o.signer].forEach(t=>{const tt=T(t);if(!tt.trim())return;page.drawText(tt,{x:(W-FB.widthOfTextAtSize(tt,10.5))/2,y:y-4,size:10.5,font:FB,color:NAVY});y-=18});
+  y-=8;sgQR(page,url,(W-92)/2,y-92,92);y-=100;{const ct="Code : "+o.code,cw=FB.widthOfTextAtSize(ct,9);page.drawText(ct,{x:(W-cw)/2,y:y-2,size:9,font:FB,color:NAVY});const vt=T("Scannez pour v\u00e9rifier ce document"),vw=F.widthOfTextAtSize(vt,7.5);page.drawText(vt,{x:(W-vw)/2,y:y-13,size:7.5,font:F,color:GRAY})}
+  /* contact footer, as on the official letter */
+  const fy=FOOT+22,c1=T("COURRIEL : support@campus-etu.com");page.drawRectangle({x:M,y:fy-3,width:F.widthOfTextAtSize(c1,6.5)+8,height:11,borderColor:BOX,borderWidth:.5});page.drawText(c1,{x:M+4,y:fy,size:6.5,font:F,color:INK});
+  [["Campus Étudiant - campus-etu.com"],[(typeof CONFIG!=="undefined"&&CONFIG.whatsapp?"WhatsApp : +"+CONFIG.whatsapp:"")]].forEach(([t],k)=>{const tt=T(t.replace(/ : $/,""));if(!tt.trim())return;page.drawText(tt,{x:W-M-FB.widthOfTextAtSize(tt,6.5),y:fy+9-k*9,size:6.5,font:FB,color:INK})})
+  }
  }
- const n=pdf.getPageCount();
- pdf.getPages().forEach((p,i)=>{const {width:w,height:h}=p.getSize();
-  const s1=T("DOCUMENT SIGNÉ ÉLECTRONIQUEMENT, ne remplace pas le document original | CSV : "+o.code+" - Vérifiable sur "+url);
-  p.drawText(s1,{x:w-13,y:BOT+2,size:Math.min(6.5,fit(F,s1,6.5,h-BOT-50)),font:F,color:K,rotate:degrees(90)});
-  sgQR(p,url,w-86,12,68);
-  const ct="CSV : "+o.code,vt=T(EN?"Verify at campus-etu.com/verify":"Vérifier sur campus-etu.com/verify");
-  p.drawText(ct,{x:w-92-FB.widthOfTextAtSize(ct,7.5),y:50,size:7.5,font:FB,color:K});p.drawText(vt,{x:w-92-F.widthOfTextAtSize(vt,6.5),y:40,size:6.5,font:F,color:K});
-  const pg="Page "+(i+1)+"/"+n;p.drawText(pg,{x:M,y:20,size:7,font:F,color:rgb(.4,.4,.4)})});
+ const n=pdf.getPageCount(),sig=T(o.signer).toUpperCase();
+ pdf.getPages().forEach((p,i)=>{const {width:w,height:h}=p.getSize(),qx=26;
+  const s1=T("DOCUMENT SIGN\u00c9 \u00c9LECTRONIQUEMENT, ne remplace pas le document original | CSV : "+o.code+" | V\u00e9rifiez l\u2019int\u00e9grit\u00e9 de ce document : "+url),mx=Math.min(h-FOOT-40,680);
+  p.drawText(s1,{x:16,y:FOOT+10,size:fit(F,s1,7,mx),font:F,color:RED,rotate:degrees(90)});
+  p.drawLine({start:{x:qx,y:FOOT-8},end:{x:w-26,y:FOOT-8},thickness:.7,color:rgb(.2,.2,.2)});
+  if(o.src)sgQR(p,url,qx,14,66);
+  const tx=o.src?qx+78:qx+6,aw=w-26-tx,L=[["CSV : "+o.code+"   |   N° "+o.no,FB],["ADRESSE DE VÉRIFICATION : "+url,FB],["SIGNATAIRE(1) : "+sig+" | DATE : "+stamp+" | Signature électronique",FB]];
+  L.forEach(([t,f],k)=>{const tt=T(t);p.drawText(tt,{x:tx,y:FOOT-26-k*13,size:fit(f,tt,8,aw),font:f,color:rgb(.07,.1,.18)})});
+  const pg="Page "+(i+1)+"/"+n;p.drawText(pg,{x:w-26-F.widthOfTextAtSize(pg,7),y:20,size:7,font:F,color:GRAY})});
  pdf.setTitle(o.title);pdf.setAuthor("Campus Étudiant");pdf.setSubject(o.no);pdf.setCreator("Campus Étudiant");pdf.setProducer("Campus Étudiant e-signature");pdf.setCreationDate(new Date(o.ms));pdf.setModificationDate(new Date(o.ms));
  return await pdf.save()}
 /* default texts (French) */
@@ -1603,11 +1597,38 @@ function sgWords(a){const m=String(a||"").match(/^\s*([\d\s.,  ]+?)\s*(DA|DZD
  let raw=m[1].replace(/[\s  ]/g,""),v;if(/[.,]\d{1,2}$/.test(raw))v=parseFloat(raw.replace(",","."));else v=parseInt(raw.replace(/[.,]/g,""),10);
  if(!isFinite(v)||v<=0||v>=1e9)return"";const ent=Math.floor(v),cts=Math.round((v-ent)*100),eu=/EUR|€/i.test(m[2]);
  let t=sgNum(ent)+" "+(eu?"euro"+(ent>1?"s":""):ent>1?"dinars algériens":"dinar algérien");if(cts)t+=" et "+sgNum(cts)+" centime"+(cts>1?"s":"");return t.charAt(0).toUpperCase()+t.slice(1)}
-const SGRC={en:{title0:"Receipt",billedDet:"PAYMENT DETAILS",rate:"Exchange rate",ms:["On signing of the contract","On first university admission","On pre-enrollment"],conf:"To be confirmed",dueh:"Due (date to be confirmed)",invTitle0:"Invoice",invT:"INVOICE",invNo:"Invoice No.",billed:"BILLED TO",due:"Due date",totd:"Total due",ri:"This invoice is issued in advance for the educational consultancy services of Campus \u00c9tudiant, payable in the installments shown above. Due dates depend on the progress of the file: exact dates will be confirmed. It is not a receipt: a receipt will be issued for each payment received.",title:"RECEIPT",no:"Receipt No.",date:"Date Issued",from:"RECEIVED FROM",name:"Client Full Name",email:"Email",phone:"Phone Number",det:"PAYMENT DETAILS",inv:"Invoice Reference",meth:"Payment Method",cur:"Currency of Payment",tx:"Transaction Reference",pd:"Payment Date",sum:"PAYMENT SUMMARY",desc:"Description",amt:"Amount",fee:"Total Service Fee",prev:"Amount Previously Paid",recv:"Amount Received",bal:"Outstanding Balance",rem:"REMARKS",r1:"This receipt confirms that Campus Étudiant has received the payment indicated above for the educational consultancy services requested by the Client.",r2:"This receipt serves as proof of payment and should be retained for the Client's records.",ag:"The Agency",agd:"Educational Consulting Agency",rep:"Authorized Representative",pos:"Position",sig:"Electronic Signature",dt:"Date",words:"Amount in words",cuN:{DA:"Algerian Dinars (DA)",EUR:"Euro (EUR)"},locale:"en-US",packs:["Essential Pack (1 payment)","Plus Pack (2 payments)","Complete Pack (3 payments)"],pack:"Package",pay:"Payment",cref:"Payment reference",cdate:"Date",cst:"Status",of:"of",st:{paid:"Paid",now:"Received today",next:"Upcoming",due:"Due"}},
- fr:{title0:"Reçu de paiement",billedDet:"DÉTAILS DU PAIEMENT",rate:"Taux de change",ms:["\u00c0 la signature du contrat","\u00c0 la 1re admission en universit\u00e9","\u00c0 la pr\u00e9-inscription"],conf:"\u00c0 confirmer",dueh:"\u00c9ch\u00e9ance (date \u00e0 confirmer)",invTitle0:"Facture",invT:"FACTURE",invNo:"Facture N\u00b0",billed:"FACTUR\u00c9 \u00c0",due:"\u00c9ch\u00e9ance",totd:"Total \u00e0 payer",ri:"Cette facture est \u00e9mise \u00e0 l\u2019avance pour les services de conseil \u00e9ducatif de Campus \u00c9tudiant, payables en plusieurs versements selon le tableau ci-dessus. Les \u00e9ch\u00e9ances d\u00e9pendent de l\u2019avancement du dossier : les dates exactes seront confirm\u00e9es. Elle ne constitue pas un re\u00e7u : un re\u00e7u sera d\u00e9livr\u00e9 pour chaque paiement re\u00e7u.",title:"REÇU DE PAIEMENT",no:"Reçu N°",date:"Date d’émission",from:"REÇU DE",name:"Nom complet du client",email:"E-mail",phone:"Téléphone",det:"DÉTAILS DU PAIEMENT",inv:"Référence de facture",meth:"Mode de paiement",cur:"Devise du paiement",tx:"Référence de transaction",pd:"Date du paiement",sum:"RÉCAPITULATIF DU PAIEMENT",desc:"Description",amt:"Montant",fee:"Total des honoraires",prev:"Montant déjà payé",recv:"Montant reçu",bal:"Solde restant",rem:"REMARQUES",r1:"Ce reçu confirme que Campus Étudiant a bien reçu le paiement indiqué ci-dessus pour les services de conseil éducatif demandés par le client.",r2:"Ce reçu fait foi de paiement et doit être conservé dans les dossiers du client.",ag:"L’agence",agd:"Agence de conseil éducatif",rep:"Représentant autorisé",pos:"Fonction",sig:"Signature électronique",dt:"Date",words:"Montant en lettres",cuN:{DA:"Dinars algériens (DA)",EUR:"Euro (EUR)"},locale:"fr-FR",packs:["Pack Essentiel (1 paiement)","Pack Plus (2 paiements)","Pack Complet (3 paiements)"],pack:"Formule choisie",pay:"Paiement",cref:"R\u00e9f\u00e9rence de paiement",cdate:"Date",cst:"Statut",of:"sur",st:{paid:"Pay\u00e9",now:"Re\u00e7u ce jour",next:"\u00c0 venir",due:"\u00c0 r\u00e9gler"}}};
+const SGRC={en:{title0:"Receipt",rate:"Exchange rate",ms:["On signing of the contract","On first university admission","On pre-enrollment"],conf:"To be confirmed",dueh:"Due (date to be confirmed)",invTitle0:"Invoice",invT:"INVOICE",invNo:"Invoice No.",billed:"BILLED TO",due:"Due date",totd:"Total due",ri:"This invoice is issued in advance for the educational consultancy services of Campus \u00c9tudiant, payable in the installments shown above. Due dates depend on the progress of the file: exact dates will be confirmed. It is not a receipt: a receipt will be issued for each payment received.",title:"RECEIPT",no:"Receipt No.",date:"Date Issued",from:"RECEIVED FROM",name:"Client Full Name",email:"Email",phone:"Phone Number",det:"PAYMENT DETAILS",inv:"Invoice Reference",meth:"Payment Method",cur:"Currency of Payment",tx:"Transaction Reference",pd:"Payment Date",sum:"PAYMENT SUMMARY",desc:"Description",amt:"Amount",fee:"Total Service Fee",prev:"Amount Previously Paid",recv:"Amount Received",bal:"Outstanding Balance",rem:"REMARKS",r1:"This receipt confirms that Campus Étudiant has received the payment indicated above for the educational consultancy services requested by the Client.",r2:"This receipt serves as proof of payment and should be retained for the Client's records.",ag:"The Agency",agd:"Educational Consulting Agency",rep:"Authorized Representative",pos:"Position",sig:"Electronic Signature",dt:"Date",words:"Amount in words",cuN:{DA:"Algerian Dinars (DA)",EUR:"Euro (EUR)"},locale:"en-US",packs:["Essential Pack (1 payment)","Plus Pack (2 payments)","Complete Pack (3 payments)"],pack:"Package",pay:"Payment",cref:"Payment reference",cdate:"Date",cst:"Status",of:"of",st:{paid:"Paid",now:"Received today",next:"Upcoming",due:"Due"}},
+ fr:{title0:"Reçu de paiement",rate:"Taux de change",ms:["\u00c0 la signature du contrat","\u00c0 la 1re admission en universit\u00e9","\u00c0 la pr\u00e9-inscription"],conf:"\u00c0 confirmer",dueh:"\u00c9ch\u00e9ance (date \u00e0 confirmer)",invTitle0:"Facture",invT:"FACTURE",invNo:"Facture N\u00b0",billed:"FACTUR\u00c9 \u00c0",due:"\u00c9ch\u00e9ance",totd:"Total \u00e0 payer",ri:"Cette facture est \u00e9mise \u00e0 l\u2019avance pour les services de conseil \u00e9ducatif de Campus \u00c9tudiant, payables en plusieurs versements selon le tableau ci-dessus. Les \u00e9ch\u00e9ances d\u00e9pendent de l\u2019avancement du dossier : les dates exactes seront confirm\u00e9es. Elle ne constitue pas un re\u00e7u : un re\u00e7u sera d\u00e9livr\u00e9 pour chaque paiement re\u00e7u.",title:"REÇU DE PAIEMENT",no:"Reçu N°",date:"Date d’émission",from:"REÇU DE",name:"Nom complet du client",email:"E-mail",phone:"Téléphone",det:"DÉTAILS DU PAIEMENT",inv:"Référence de facture",meth:"Mode de paiement",cur:"Devise du paiement",tx:"Référence de transaction",pd:"Date du paiement",sum:"RÉCAPITULATIF DU PAIEMENT",desc:"Description",amt:"Montant",fee:"Total des honoraires",prev:"Montant déjà payé",recv:"Montant reçu",bal:"Solde restant",rem:"REMARQUES",r1:"Ce reçu confirme que Campus Étudiant a bien reçu le paiement indiqué ci-dessus pour les services de conseil éducatif demandés par le client.",r2:"Ce reçu fait foi de paiement et doit être conservé dans les dossiers du client.",ag:"L’agence",agd:"Agence de conseil éducatif",rep:"Représentant autorisé",pos:"Fonction",sig:"Signature électronique",dt:"Date",words:"Montant en lettres",cuN:{DA:"Dinars algériens (DA)",EUR:"Euro (EUR)"},locale:"fr-FR",packs:["Pack Essentiel (1 paiement)","Pack Plus (2 paiements)","Pack Complet (3 paiements)"],pack:"Formule choisie",pay:"Paiement",cref:"R\u00e9f\u00e9rence de paiement",cdate:"Date",cst:"Statut",of:"sur",st:{paid:"Pay\u00e9",now:"Re\u00e7u ce jour",next:"\u00c0 venir",due:"\u00c0 r\u00e9gler"}}};
 const sgPn=x=>{let r=String(x||"").replace(/[^\d.,]/g,"");if(!r)return 0;const v=/[.,]\d{1,2}$/.test(r)?parseFloat(r.replace(",",".").replace(/[.,](?=.*[.,])/g,"")):parseInt(r.replace(/[.,]/g,""),10);return isFinite(v)?v:0};
 const SGRATE={v:149.8,d:"13/12/2026"};
 const sgMoney=(v,cu,lg)=>{const dec=Math.round(v*100)%100!==0,t=(dec?v.toFixed(2):String(Math.round(v))).replace(/\B(?=(\d{3})+(?!\d))/g,lg==="en"?",":" ");return t.replace(/\.(\d+)$/,(m,d)=>(lg==="en"?".":",")+d)+" "+(cu==="EUR"?"EUR":"DA")};
+function sgRcDraw(o,p,c){const {rgb}=PDFLib,{F,FB,W,H,M,CW,GRAY,BOX,T,dTxt,url}=c,rc=o.rc,L=SGRC[rc.lang],INK=rgb(.1,.1,.1),NV=rgb(.06,.06,.06),TEAL=rgb(.16,.58,.72),TL=rgb(.9,.96,.98),dl=sgDate(o.ms,rc.lang==="en"?"en-GB":"fr-FR");
+ let y=H-122;
+ const ttl=T(rc.inv?L.invT:L.title),tsz=12,tw=FB.widthOfTextAtSize(ttl,tsz),tx0=(W-tw)/2;p.drawText(ttl,{x:tx0,y,size:tsz,font:FB,color:NV});p.drawLine({start:{x:tx0,y:y-2},end:{x:tx0+tw,y:y-2},thickness:.8,color:NV});y-=22;
+ const lv=(k,v,right)=>{const a=T(k+": "),b=T(v),wa=F.widthOfTextAtSize(a,9.5),wb=FB.widthOfTextAtSize(b,9.5),x0=right?W-M-wa-wb:M;p.drawText(a,{x:x0,y:y-9,size:9.5,font:F,color:INK});p.drawText(b,{x:x0+wa,y:y-9,size:9.5,font:FB,color:NV})};
+ lv(rc.inv?L.invNo:L.no,o.no,false);lv(L.date,dl,true);y-=20;
+ const sec=t=>{p.drawText(T(t),{x:M,y:y-9,size:10,font:FB,color:TEAL});p.drawLine({start:{x:M,y:y-14},end:{x:W-M,y:y-14},thickness:.9,color:NV});y-=21};
+ const box=(rows)=>{const R=rows.filter(r=>r[1]),h=R.length*15+14;p.drawRectangle({x:M,y:y-h,width:CW,height:h,borderColor:rgb(.7,.74,.78),borderWidth:.8});
+  R.forEach(([k,v],i)=>{const yy=y-7-i*15;p.drawText(T(k+":"),{x:M+12,y:yy-9,size:9.5,font:F,color:INK});const t=T(v);p.drawText(t,{x:M+190,y:yy-9,size:c.fit(FB,t,9.5,CW-205),font:FB,color:NV})});y-=h+12};
+ sec(rc.inv?L.billed:L.from);box([[L.name,o.holder],[L.email,rc.email],[L.phone,rc.phone]]);
+ sec(L.det);box(rc.inv?[[L.pack,rc.pack],[L.meth,rc.method],[L.cur,L.cuN[rc.cu]]]:[[L.pack,rc.pack],[L.inv,rc.invRef],[L.meth,rc.method],[L.cur,L.cuN[rc.cu]],[L.tx,rc.tx],[L.pd,rc.pdate]]);
+ sec(L.sum);
+ const cur=rc.cu==="EUR"?"EUR":"DA";
+ const XR=M+112,XD=rc.inv?M+112:M+250,XS=rc.inv?M+345:M+330;
+ p.drawRectangle({x:M,y:y-18,width:CW,height:18,color:TEAL});const WH=rgb(1,1,1);
+ p.drawText(T(L.pay),{x:M+8,y:y-13,size:9,font:FB,color:WH});p.drawText(T(rc.inv?"":L.cref),{x:XR,y:y-13,size:9,font:FB,color:WH});p.drawText(T(rc.inv?L.dueh:L.cdate),{x:XD,y:y-13,size:9,font:FB,color:WH});p.drawText(T(L.cst),{x:XS,y:y-13,size:9,font:FB,color:WH});
+ const hh=T(L.amt+" ("+cur+")");p.drawText(hh,{x:W-M-8-FB.widthOfTextAtSize(hh,9),y:y-13,size:9,font:FB,color:WH});y-=18;
+ const rows=rc.inv?[...rc.sched.map(x=>[L.pay+" "+x.n+" "+L.of+" "+rc.N,"",x.date,L.conf,x.amt,0]),[L.totd,"","","",rc.fee,1]]:[[L.fee,"","","",rc.fee,0],...rc.sched.filter(x=>x.st!=="next").map(x=>[L.pay+" "+x.n+" "+L.of+" "+rc.N,x.ref,x.date,L.st[x.st],x.amt,x.st==="now"?1:0]),[L.bal,"","","",rc.bal,0]];
+ rows.forEach(([k,rf,dt,st,v,b])=>{const f=b?FB:F;if(b)p.drawRectangle({x:M,y:y-19,width:CW,height:19,color:TL});p.drawText(T(k),{x:M+8,y:y-13,size:9,font:f,color:NV});
+  if(st){const r=T(rf);if(r)p.drawText(r,{x:XR,y:y-13,size:c.fit(f,r,9,XD-XR-8),font:f,color:NV});const d=T(dt);p.drawText(d,{x:XD,y:y-13,size:c.fit(f,d,9,XS-XD-8),font:f,color:NV});p.drawText(T(st),{x:XS,y:y-13,size:9,font:b?FB:F,color:b?TEAL:GRAY})}
+  const t=T(v);p.drawText(t,{x:W-M-8-f.widthOfTextAtSize(t,9.5),y:y-13,size:9.5,font:f,color:NV});y-=19;p.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.5,color:rgb(.75,.75,.75)})});
+ if(rc.words){const t=T(L.words+" : "+rc.words);p.drawText(t,{x:M+8,y:y-12,size:c.fit(F,t,8,CW-16),font:F,color:INK});y-=16}
+ y-=8;sec(L.rem);
+ sgWrap(F,rc.inv?L.ri:L.r1+" "+L.r2,9,CW).forEach(l=>{p.drawText(l,{x:M,y:y-9,size:9,font:F,color:INK});y-=12});
+ y-=10;const top=y,X2=W/2+40;
+ let ly=top;[[L.ag+":",1],["CAMPUS ÉTUDIANT",1],[L.agd,0],["",0],[L.rep+":",1],[o.signer,0],[L.pos+":",1],[o.role,0]].forEach(([t,b])=>{const tt=T(t);if(tt)p.drawText(tt,{x:M+10,y:ly-9,size:9,font:b?FB:F,color:NV});ly-=12});
+ p.drawText(T(L.sig+":"),{x:X2,y:top-9,size:9,font:FB,color:NV});p.drawText(T(L.dt+": "),{x:X2,y:top-21,size:9,font:FB,color:NV});p.drawText(T(dl),{x:X2+FB.widthOfTextAtSize(L.dt+": ",9),y:top-21,size:9,font:F,color:NV});
+ sgQR(p,url,X2,top-92,64);const ct="Code : "+o.code;p.drawText(ct,{x:X2,y:top-102,size:8,font:FB,color:NV});p.drawText(T(rc.lang==="en"?"Scan to verify this document":"Scannez pour vérifier ce document"),{x:X2,y:top-112,size:7,font:F,color:GRAY})}
 function sgPackFee(s,N){try{const k=String(s.country||"").trim().toLowerCase(),d=DEST.find(x=>String(x.n).toLowerCase()===k||String(x.nn).toLowerCase()===k||x.id===k);if(!d||!PKS[d.id]||!PKS[d.id][N-1])return 0;return sgPn(PKS[d.id][N-1].price)}catch(e){return 0}}
 function sgInst(s,N){const P=[];for(let i=1;i<=N;i++){const v=sgPackFee(s,i);if(!v)return null;P.push(v)}const a=P.map((v,i)=>i?v-P[i-1]:v);return a.every(x=>x>0)?a:null}
 function sgSplitN(fee,N){const a=[];let r=0;for(let i=1;i<=N;i++){const v=i<N?Math.round(fee/N):fee-r;r+=v;a.push(v)}return a}
