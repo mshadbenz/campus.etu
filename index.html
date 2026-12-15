@@ -1515,6 +1515,7 @@ const sgDate=(ms,l,num)=>num?(d=>String(d.getDate()).padStart(2,"0")+"/"+String(
 async function sgNumber(db,type){const y=new Date().getFullYear(),key=SGT[type].p+y,ref=db.doc("counters/docs");let n=0;
  await db.runTransaction(async t=>{const sn=await t.get(ref),d=sn.exists?sn.data():{};n=(d[key]||0)+1;t.set(ref,{[key]:n},{merge:true})});
  return "CE-"+SGT[type].p+"-"+y+"-"+String(n).padStart(4,"0")}
+function sgShow(u,name){const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"}));let w=null;try{w=window.open(url,"_blank")}catch(e){}if(!w){const b=document.createElement("div");b.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;background:#0a2a5e;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);font:600 14px system-ui";const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent="Open the document \u2192";a.style.cssText="color:#fff;text-decoration:underline";a.onclick=()=>setTimeout(()=>b.remove(),300);const x=document.createElement("span");x.textContent=" \u2715";x.style.cssText="cursor:pointer;margin-left:12px;opacity:.7";x.onclick=()=>b.remove();b.append(a,x);document.body.appendChild(b)}setTimeout(()=>URL.revokeObjectURL(url),600000)}
 function sgSave(u,name){const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"})),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 const sgFname=m=>fsSafe(m.title)+" - "+m.no+".pdf";
 /* text that the standard PDF fonts can print (Latin letters, accents, euro) */
@@ -1746,7 +1747,7 @@ function sgOpen(s){
    b.set(db.doc("verify/"+code),pub);
    await b.commit();
    (SGN[s.fid]=Array.isArray(SGN[s.fid])?SGN[s.fid]:[]).unshift(meta);
-   sgSave(bytes,sgFname(meta));
+   sgShow(bytes,sgFname(meta));
    close();toast(q("Document signed and saved",LANG)+(SGBAD.n?" - "+q("Some characters could not be printed and appear as ?",LANG):""),SGBAD.n?9000:5000);softRender()
   }catch(e){console.error(e);busy=false;btn.disabled=false;btn.textContent=q("Sign and issue",LANG);w.textContent=q("Could not sign the document",LANG)+(e&&e.message?" ("+e.message+")":"")}
  }
@@ -1762,7 +1763,7 @@ async function sgItemDoc(s,it,kind,dl){
  const meta={code,no,type:t,title,at:ms,n,size:bytes.length,h:hash,st:"valid"};
  b.set(db.doc("students/"+s.fid+"/signedmeta/"+code),meta);b.set(db.doc("verify/"+code),{t,no,nm:sgMask(s.name),ti:title,at:ms,h:hash,st:"valid",amt:A});
  await b.commit();(SGN[s.fid]=Array.isArray(SGN[s.fid])?SGN[s.fid]:[]).unshift(meta);
- o[f]={code,no};if(dl)sgSave(bytes,sgFname(meta));return o[f]}
+ o[f]={code,no};if(dl)sgShow(bytes,sgFname(meta));return o[f]}
 async function sgItemAct(s,k,kind){
  const it=getItem(s,k);if(!it)return;const f=kind==="invoice"?"inv":"rcp";
  try{if(it.o[f]&&it.o[f].code){if(!Array.isArray(SGN[s.fid]))await sgnLoad(s);await sgDownload(s,it.o[f].code);return}
@@ -1847,7 +1848,7 @@ async function wkPayslip(w,e,p){
   const meta={code,no,type:"payslip",title,at:ms,n,size:bytes.length,h:hash,st:"valid"};
   b.set(db.doc("students/"+p+"/signedmeta/"+code),meta);b.set(db.doc("verify/"+code),{t:"payslip",no,nm:sgMask(w.name),ti:title,at:ms,h:hash,st:"valid",amt});
   b.update(db.doc("workers/"+p+"/earnings/"+e.id),{ps:{code,no,n}});await b.commit();
-  if(Array.isArray(SGN[p]))SGN[p].unshift(meta);sgSave(bytes,sgFname(meta));await wkLoad(p);toast(q("Pay slip created",LANG))}catch(err){console.error(err);toast(q("Could not create the pay slip.",LANG),6000)}}
+  if(Array.isArray(SGN[p]))SGN[p].unshift(meta);sgShow(bytes,sgFname(meta));await wkLoad(p);toast(q("Pay slip created",LANG))}catch(err){console.error(err);toast(q("Could not create the pay slip.",LANG),6000)}}
 async function wkAttest(w){
  try{toast(q("Preparing…",LANG),60000);await sgLibs();const db=await getDB(),ms=Date.now(),code=sgCode(),no=await sgNumber(db,"collab"),sv=LS.get("ce_sgsigner")||{},sn=sv.n||"Mohammed Djalti-Benziane",sr=sv.r||"Fondateur et PDG de Campus \u00c9tudiant",title="Attestation de collaboration",since=sgDate(w.decidedAt||w.at||ms,"fr-FR");
   const body="**Campus \u00c9tudiant**, agence de conseil \u00e9ducatif, atteste que **"+w.name+"**, code collaborateur **"+(w.ref||"-")+"**, collabore avec son \u00e9quipe en qualit\u00e9 de collaborateur depuis le "+since+".\n\nCette attestation est d\u00e9livr\u00e9e \u00e0 l\u2019int\u00e9ress\u00e9(e) pour servir et valoir ce que de droit.";
@@ -1856,7 +1857,7 @@ async function wkAttest(w){
   for(let i=0;i<n;i++)b.set(db.doc("students/"+w.id+"/signedfiles/"+code+"_"+i),{code,i,n,d:b64.slice(i*CH,(i+1)*CH),at:ms});
   const meta={code,no,type:"collab",title,at:ms,n,size:bytes.length,h:hash,st:"valid"};
   b.set(db.doc("students/"+w.id+"/signedmeta/"+code),meta);b.set(db.doc("verify/"+code),{t:"collab",no,nm:sgMask(w.name),ti:title,at:ms,h:hash,st:"valid"});
-  await b.commit();if(Array.isArray(SGN[w.id]))SGN[w.id].unshift(meta);sgSave(bytes,sgFname(meta));toast(q("Certificate created",LANG))}catch(err){console.error(err);toast(q("Could not create the certificate.",LANG),6000)}}
+  await b.commit();if(Array.isArray(SGN[w.id]))SGN[w.id].unshift(meta);sgShow(bytes,sgFname(meta));toast(q("Certificate created",LANG))}catch(err){console.error(err);toast(q("Could not create the certificate.",LANG),6000)}}
 async function wkDocsLoad(){try{const db=await getDB(),sn=await db.collection("students/"+UID+"/signedmeta").get();WK.docs=sn.docs.map(x=>x.data()).filter(m=>m.st==="valid").sort((a,b)=>b.at-a.at)}catch(e){console.error(e);WK.docs=[]}softRender()}
 async function wkPsDl(uid,ps){try{toast(q("Preparing…",LANG),60000);const db=await getDB();let b="";for(let i=0;i<ps.n;i++){const sn=await db.doc("students/"+uid+"/signedfiles/"+ps.code+"_"+i).get();if(!sn.exists)throw new Error("missing");b+=sn.data().d}const u=atob(b),a=new Uint8Array(u.length);for(let i=0;i<u.length;i++)a[i]=u.charCodeAt(i);sgSave(a,"Fiche de paiement - "+ps.no+".pdf");toast(q("Downloaded",LANG))}catch(e){console.error(e);toast(q("Could not download the document.",LANG),6000)}}
 const wkTk=e=>e.tk?`<div class="mu" style="font-size:.8rem">${q("Task",LANG)} ${esc(e.tk)}</div>`:"";
