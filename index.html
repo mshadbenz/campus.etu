@@ -1643,9 +1643,9 @@ function sgRcDraw(o,p,c){const {rgb}=PDFLib,{F,FB,W,H,M,CW,GRAY,BOX,T,dTxt,url}=
  const cur=rc.cu==="EUR"?"EUR":"DA";
  const XR=M+112,XD=rc.inv?M+112:M+250,XS=rc.inv?M+345:M+330;
  p.drawRectangle({x:M,y:y-18,width:CW,height:18,color:rgb(.88,.88,.88)});const WH=rgb(0,0,0);
- p.drawText(T(L.pay),{x:M+8,y:y-13,size:9,font:FB,color:WH});p.drawText(T(rc.inv?"":L.cref),{x:XR,y:y-13,size:9,font:FB,color:WH});p.drawText(T(rc.inv?L.dueh:L.cdate),{x:XD,y:y-13,size:9,font:FB,color:WH});p.drawText(T(L.cst),{x:XS,y:y-13,size:9,font:FB,color:WH});
+ p.drawText(T(rc.inv&&rc.single?L.des:L.pay),{x:M+8,y:y-13,size:9,font:FB,color:WH});if(!rc.inv){p.drawText(T(L.cref),{x:XR,y:y-13,size:9,font:FB,color:WH});p.drawText(T(L.cdate),{x:XD,y:y-13,size:9,font:FB,color:WH});p.drawText(T(L.cst),{x:XS,y:y-13,size:9,font:FB,color:WH})}
  const hh=T(L.amt+" ("+cur+")");p.drawText(hh,{x:W-M-8-FB.widthOfTextAtSize(hh,9),y:y-13,size:9,font:FB,color:WH});y-=18;
- const rows=rc.inv?[...rc.sched.map(x=>[L.pay+" "+x.n+" "+L.of+" "+rc.N,"",x.date,L.conf,x.amt,0]),[L.totd,"","","",rc.fee,1]]:[[L.fee,"","","",rc.fee,0],...rc.sched.filter(x=>x.st!=="next").map(x=>[L.pay+" "+x.n+" "+L.of+" "+rc.N,x.ref,x.date,L.st[x.st],x.amt,x.st==="now"?1:0]),[L.bal,"","","",rc.bal,0]];
+ const rows=rc.inv?[...rc.sched.map(x=>[rc.single?rc.pack:L.pay+" "+x.n+" "+L.of+" "+rc.N,"","","",x.amt,0]),[L.totd,"","","",rc.fee,1]]:[[L.fee,"","","",rc.fee,0],...rc.sched.filter(x=>x.st!=="next").map(x=>[L.pay+" "+x.n+" "+L.of+" "+rc.N,x.ref,x.date,L.st[x.st],x.amt,x.st==="now"?1:0]),[L.bal,"","","",rc.bal,0]];
  rows.forEach(([k,rf,dt,st,v,b])=>{const f=b?FB:F;if(b)p.drawRectangle({x:M,y:y-19,width:CW,height:19,color:TL});p.drawText(T(k),{x:M+8,y:y-13,size:9,font:f,color:NV});
   if(st){const r=T(rf);if(r)p.drawText(r,{x:XR,y:y-13,size:c.fit(f,r,9,XD-XR-8),font:f,color:NV});const d=T(dt);p.drawText(d,{x:XD,y:y-13,size:c.fit(f,d,9,XS-XD-8),font:f,color:NV});p.drawText(T(st),{x:XS,y:y-13,size:9,font:b?FB:F,color:b?TEAL:GRAY})}
   const t=T(v);p.drawText(t,{x:W-M-8-f.widthOfTextAtSize(t,9.5),y:y-13,size:9.5,font:f,color:NV});y-=19;p.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.5,color:rgb(.75,.75,.75)})});
