@@ -1597,7 +1597,7 @@ async function sgBuild(o){
  }
  const n=pdf.getPageCount(),sig=T(o.signer).toUpperCase();
  pdf.getPages().forEach((p,i)=>{const {width:w,height:h}=p.getSize(),qx=26;
-  if(!o.src&&i>0&&i<n-1){const qz=40,ck=T("Code : "+o.code);sgQR(p,url,w-M-qz,h-16-qz,qz);p.drawText(ck,{x:w-M-FB.widthOfTextAtSize(ck,6.5),y:h-16-qz-9,size:6.5,font:FB,color:NAVY})}
+  if(!o.src&&i>0&&i<n-1){const qz=40;sgQR(p,url,w-M-qz,h-16-qz,qz)}
   const s1=T("DOCUMENT SIGN\u00c9 \u00c9LECTRONIQUEMENT, ne remplace pas le document original | CSV : "+o.code+" | V\u00e9rifiez l\u2019int\u00e9grit\u00e9 de ce document : "+url),mx=Math.min(h-FOOT-40,680);
   p.drawText(s1,{x:16,y:FOOT+10,size:fit(F,s1,7,mx),font:F,color:RED,rotate:degrees(90)});
   p.drawLine({start:{x:qx,y:FOOT-8},end:{x:w-26,y:FOOT-8},thickness:.7,color:rgb(.2,.2,.2)});
