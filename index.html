@@ -1602,6 +1602,7 @@ async function sgBuild(o){
   p.drawLine({start:{x:qx,y:FOOT-8},end:{x:w-26,y:FOOT-8},thickness:.7,color:rgb(.2,.2,.2)});
   if(o.src)sgQR(p,url,qx,14,66);
   const tx=o.src?qx+78:qx+6,aw=w-26-tx,L=[["CSV : "+o.code+"   |   N° "+o.no,FB],["ADRESSE DE VÉRIFICATION : "+url,FB],["SIGNATAIRE(1) : "+sig+" | DATE : "+stamp+" | Signature électronique",FB]];
+  if(!o.src){const tp=T(L.shift()[0]);p.drawText(tp,{x:(w-FB.widthOfTextAtSize(tp,8.5))/2,y:h-22,size:8.5,font:FB,color:NAVY})}
   L.forEach(([t,f],k)=>{const tt=T(t);p.drawText(tt,{x:tx,y:FOOT-26-k*13,size:fit(f,tt,8,aw),font:f,color:rgb(.07,.1,.18)})});
   const pg="Page "+(i+1)+"/"+n;p.drawText(pg,{x:w-26-F.widthOfTextAtSize(pg,7),y:20,size:7,font:F,color:GRAY})});
  pdf.setTitle(o.title);pdf.setAuthor("Campus Étudiant");pdf.setSubject(o.no);pdf.setCreator("Campus Étudiant");pdf.setProducer("Campus Étudiant e-signature");pdf.setCreationDate(new Date(o.ms));pdf.setModificationDate(new Date(o.ms));
