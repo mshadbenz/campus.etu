@@ -1559,7 +1559,8 @@ async function sgBuild(o){
   page.drawText(ttl,{x:tx0,y:y,size:tsz,font:FB,color:NAVY});page.drawLine({start:{x:tx0,y:y-2},end:{x:tx0+tw,y:y-2},thickness:.8,color:NAVY});y-=22;
   const info=[["Nom et prénom",o.holder],["Identifiant",o.sid||"-"]];if(o.country)info.push(["Destination",o.country]);if(o.hdr)o.hdr.forEach(r=>info.push(r));info.push(["Document N°",o.no],["Code de vérification",o.code],["Date d’émission",dTxt]);if(o.agr)info.push(["Date d’effet","date de la dernière signature"]);
   const ih=info.length*14+14;page.drawRectangle({x:M+20,y:y-ih,width:CW-40,height:ih,borderColor:BOX,borderWidth:.9});
-  info.forEach(([k,v],i)=>{const t=T(k+" : "+v);page.drawText(t,{x:M+30,y:y-18-i*14,size:fit(FB,t,10,CW-60),font:FB,color:NAVY})});y-=ih+22;
+  const iq=Math.min(72,ih-16);sgQR(page,url,M+20+CW-40-iq-12,y-ih+(ih-iq)/2,iq);
+  info.forEach(([k,v],i)=>{const t=T(k+" : "+v);page.drawText(t,{x:M+30,y:y-18-i*14,size:fit(FB,t,10,CW-60-iq-14),font:FB,color:NAVY})});y-=ih+22;
   const TX=M+14,TW=CW-28,INK=rgb(0,0,0);
   String(o.body||"").split("\n").forEach(raw=>{
    if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),10.5,TW);ens(o.agr&&/^## Article 18/.test(raw)?380:ls.length*15+14+42);y-=8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});return}
