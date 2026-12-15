@@ -1701,7 +1701,7 @@ function sgOpen(s){
   for(let i=1;i<=3;i++)A(i).value=pay[i-1]?String(sgPn(pay[i-1].a)||""):"";
   for(let i=1;i<=3;i++)g("sg_r"+i).value="";
   g("sg_fe").value=pay.length?String([1,2,3].reduce((t,i)=>t+(pay[i-1]?sgPn(pay[i-1].a):0),0)||""):"";
-  if(!pay.length){const pf=sgPackFee(s,N);if(pf){g("sg_fe").value=String(rcCv(pf));rcSplit()}}
+  {const pf=sgPackFee(s,N);if(pf){g("sg_fe").value=String(rcCv(pf));rcSplit()}}
   const k=pay.findIndex(x=>x.s!=="paid");g("sg_in").value=String(k<0?N:Math.min(k+1,N))};
  const rcRate=()=>sgPn(g("sg_rt").value)||SGRATE.v,rcCv=x=>g("sg_cu").value==="EUR"?Math.round(x/rcRate()*100)/100:x;
  g("sg_cu").dataset.prev="DA";
