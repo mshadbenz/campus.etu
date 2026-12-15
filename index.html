@@ -1565,9 +1565,9 @@ async function sgBuild(o){
    if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),10.5,TW);ens(ls.length*15+14);y-=8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});return}
    if(!raw.trim()){y-=7;return}
    raw=sgAB(raw,[o.holder]);
-   if(raw.indexOf("**")>=0){const tk=[],spw=F.widthOfTextAtSize(" ",10);let trail=false;raw.split(/(\*\*[^*]+\*\*)/).forEach(seg=>{const b=/^\*\*[^*]+\*\*$/.test(seg),t=b?seg.slice(2,-2):seg,re=/(\s*)(\S+)/g;let m,first=true;while((m=re.exec(t))){tk.push({w:sgTxt(b?FB:F,m[2]),b,sp:m[1].length>0||(first&&trail)});first=false}if(t.length)trail=/\s$/.test(t)||(!/\S/.test(t)&&trail)});
+   if(raw.indexOf("**")>=0||o.agr){const tk=[],spw=F.widthOfTextAtSize(" ",10);let trail=false;raw.split(/(\*\*[^*]+\*\*)/).forEach(seg=>{const b=/^\*\*[^*]+\*\*$/.test(seg),t=b?seg.slice(2,-2):seg,re=/(\s*)(\S+)/g;let m,first=true;while((m=re.exec(t))){tk.push({w:sgTxt(b?FB:F,m[2]),b,sp:m[1].length>0||(first&&trail)});first=false}if(t.length)trail=/\s$/.test(t)||(!/\S/.test(t)&&trail)});
     const lines=[];let cur=[],x=0;tk.forEach(k=>{const fo=k.b?FB:F,w=fo.widthOfTextAtSize(k.w,10),gap=cur.length&&k.sp?spw:0;if(cur.length&&x+gap+w>TW){lines.push(cur);cur=[];x=0}const g2=cur.length&&k.sp?spw:0;cur.push({...k,x:x+g2,fo});x+=g2+w});if(cur.length)lines.push(cur);
-    lines.forEach(ln=>{ens(14);ln.forEach(k=>page.drawText(k.w,{x:TX+k.x,y:y-12,size:10,font:k.fo,color:k.b?NAVY:INK}));y-=14});return}
+    lines.forEach((ln,li)=>{ens(14);let ex=0;if(o.agr&&li<lines.length-1&&ln.length>1){const lk=ln[ln.length-1],lw=lk.x+lk.fo.widthOfTextAtSize(lk.w,10),ng=ln.filter((k,i)=>i>0&&k.x>(ln[i-1].x+ln[i-1].fo.widthOfTextAtSize(ln[i-1].w,10)+.01)).length;if(ng&&TW-lw<spw*6)ex=(TW-lw)/ng}let sh=0;ln.forEach((k,i)=>{if(i>0&&k.x>(ln[i-1].x+ln[i-1].fo.widthOfTextAtSize(ln[i-1].w,10)+.01))sh+=ex;page.drawText(k.w,{x:TX+k.x+sh,y:y-12,size:10,font:k.fo,color:k.b?NAVY:INK})});y-=14});return}
    sgWrap(F,raw,10,TW).forEach(l=>{ens(14);page.drawText(l,{x:TX,y:y-12,size:10,font:F,color:INK});y-=14})});
   if(o.rows&&o.rows.length){y-=6;
    const am=o.rows[0],rest=o.rows.slice(1),aw=T(am[1]),wd=T(o.words||"");
