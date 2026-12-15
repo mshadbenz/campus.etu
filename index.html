@@ -1539,8 +1539,9 @@ async function sgBuild(o){
  const BOX=rgb(0,0,0);
  const band=(p,big)=>{if(!big)return;
   const lw=128,lh=lw*logo.height/logo.width;p.drawImage(logo,{x:M-6,y:H-36-lh,width:lw,height:lh});
-  const bx=W-M-170,by=H-90,bw=170,bh=54;p.drawRectangle({x:bx,y:by,width:bw,height:bh,borderColor:BOX,borderWidth:.8});
-  [["CAMPUS \u00c9TUDIANT",FB],["Agence de conseil \u00e9ducatif",F],["+34 607 68 75 17",F],["campus.etu@gmail.com",F]].forEach(([t,f],k)=>{const sz=f===FB?8:7,tw=f.widthOfTextAtSize(t,sz);p.drawText(t,{x:bx+(bw-tw)/2,y:by+bh-13-k*11,size:sz,font:f,color:BOX})})};
+  const HL=o.agr?[["CAMPUS \u00c9TUDIANT",FB],["Bureau de conseil en \u00e9ducation \u00b7 Personne Physique",F],["NIF : [NIF]",F],["Adresse : [adresse du Bureau]",F],["+213 699 78 26 07 \u00b7 info@campus-etu.com",F],["campus-etu.com",F]]:[["CAMPUS \u00c9TUDIANT",FB],["Agence de conseil \u00e9ducatif",F],["+34 607 68 75 17",F],["campus.etu@gmail.com",F]];
+  const bw=o.agr?226:170,bx=W-M-bw,bh=HL.length*10.5+8,by=H-36-bh;p.drawRectangle({x:bx,y:by,width:bw,height:bh,borderColor:BOX,borderWidth:.8});
+  HL.forEach(([t,f],k)=>{const sz=f===FB?8:6.8,tw=f.widthOfTextAtSize(t,sz);p.drawText(t,{x:bx+(bw-tw)/2,y:by+bh-13-k*10.5+(o.agr?1:2),size:sz,font:f,color:BOX})})};
  const addPage=()=>pdf.addPage([W,H]);
  let page,y;
  function ens(h){if(y-h<FOOT+16){page=addPage();y=H-60}}
@@ -1556,7 +1557,7 @@ async function sgBuild(o){
   if(o.rc){sgRcDraw(o,page,{F,FB,W,H,M,CW,GRAY,BOX,T,fit,dTxt,url})}else{
   const ttl=T(o.title).toUpperCase(),tsz=fit(FB,ttl,12,CW),tw=FB.widthOfTextAtSize(ttl,tsz),tx0=(W-tw)/2;
   page.drawText(ttl,{x:tx0,y:y,size:tsz,font:FB,color:NAVY});page.drawLine({start:{x:tx0,y:y-2},end:{x:tx0+tw,y:y-2},thickness:.8,color:NAVY});y-=22;
-  const info=[["Nom et prénom",o.holder],["Identifiant",o.sid||"-"]];if(o.country)info.push(["Destination",o.country]);info.push(["Document N°",o.no],["Date d’émission",dTxt]);
+  const info=[["Nom et prénom",o.holder],["Identifiant",o.sid||"-"]];if(o.country)info.push(["Destination",o.country]);if(o.hdr)o.hdr.forEach(r=>info.push(r));info.push(["Document N°",o.no],["Date d’émission",dTxt]);if(o.agr)info.push(["Date d’effet","date de la dernière signature"]);
   const ih=info.length*14+14;page.drawRectangle({x:M+20,y:y-ih,width:CW-40,height:ih,borderColor:BOX,borderWidth:.9});
   info.forEach(([k,v],i)=>{const t=T(k+" : "+v);page.drawText(t,{x:M+30,y:y-18-i*14,size:fit(FB,t,10,CW-60),font:FB,color:NAVY})});y-=ih+22;
   const TX=M+14,TW=CW-28,INK=rgb(0,0,0);
@@ -1733,7 +1734,7 @@ function sgOpen(s){
     rc={inv,rateTxt:rts,lang:lg,cu,email:v("sg_em"),phone:v("sg_ph"),invRef:v("sg_iv"),tx:v("sg_tx"),method:v("sg_pm"),pdate:pd?sgDate(new Date(pd+"T12:00:00").getTime(),dl):sgDate(ms,dl),
      recv:amt,N,k,pack:SGRC[lg].packs[N-1],fee:sgMoney(fee,cu,lg),bal:sgMoney(Math.max(0,fee-prev-rcv),cu,lg),
      sched:arr.map((x,i)=>{const st=i+1<k?"paid":i+1===k?"now":"next";return{n:i+1,amt:sgMoney(x,cu,lg),st,ref:st==="next"?"":v("sg_r"+(i+1))||"-",date:inv?(v("sg_d"+(i+1))||SGRC[lg].ms[i]):st==="now"?(pd?pd.split("-").reverse().join("/"):sgDate(ms,"fr-FR",1)):st==="paid"?"-":""}}),words:lg==="fr"?sgWords((Math.round((inv?fee:rcv)*100)/100)+(cu==="EUR"?" EUR":" DA")):""}}
-   const bytes=await sgBuild({src:t==="other"?new Uint8Array(await file.arrayBuffer()):null,srcName:file&&file.name,title,body,rows,no,code,ms,holder:s.name||"",rc,sid:s.uid||"",country:sgFr(s.country),signer:sn,role:sr,agr:t==="agreement"});
+   const bytes=await sgBuild({src:t==="other"?new Uint8Array(await file.arrayBuffer()):null,srcName:file&&file.name,title,body,rows,no,code,ms,holder:s.name||"",rc,sid:s.uid||"",country:sgFr(s.country),signer:sn,role:sr,agr:t==="agreement",hdr:t==="agreement"?(()=>{const N=+g("sg_cpk").value||0,fee=N?sgPackFee(s,N):0;return[["Formule choisie",N?["Pack Essentiel (1 paiement)","Pack Plus (2 paiements)","Pack Complet (3 paiements)"][N-1]:"[formule / pack]"],["Honoraires totaux",fee?sgMoney(fee,"DA","fr"):"[montant]"]]})():null});
    const hash=await sgHex(bytes),b64=sgB64(bytes),CH=600000,n=Math.ceil(b64.length/CH);
    const b=db.batch();
    for(let i=0;i<n;i++)b.set(db.doc("students/"+s.fid+"/signedfiles/"+code+"_"+i),{code,i,n,d:b64.slice(i*CH,(i+1)*CH),at:ms});
