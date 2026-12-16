@@ -1545,7 +1545,7 @@ async function sgBuild(o){
   HL.forEach(([t,f],k)=>{const sz=f===FB?8:6.8,tw=f.widthOfTextAtSize(t,sz);p.drawText(t,{x:bx+(bw-tw)/2,y:by+bh-13-k*10.5+(o.agr?1:2),size:sz,font:f,color:BOX})})};
  const addPage=()=>pdf.addPage([W,H]);
  let page,y;
- function ens(h){if(y-h<FOOT+16){page=addPage();y=H-(o.src?60:82)}}
+ function ens(h){if(y-h<FOOT+16){page=addPage();y=H-(o.agr?82:60)}}
  const rowsTable=rows=>{rows.forEach(([k,v])=>{const ls=sgWrap(F,v,10.5,CW-170),h=Math.max(1,ls.length)*14+10;ens(h);
    page.drawText(T(k),{x:M,y:y-13,size:9.5,font:F,color:GRAY});ls.forEach((l,i)=>page.drawText(l,{x:M+170,y:y-13-i*14,size:10.5,font:FB,color:NAVY}));
    y-=h;page.drawLine({start:{x:M,y:y+2},end:{x:W-M,y:y+2},thickness:.5,color:LINE})})};
@@ -1558,10 +1558,10 @@ async function sgBuild(o){
   if(o.rc){sgRcDraw(o,page,{F,FB,W,H,M,CW,GRAY,BOX,T,fit,dTxt,url})}else{
   const ttl=T(o.title).toUpperCase(),tsz=fit(FB,ttl,12,CW),tw=FB.widthOfTextAtSize(ttl,tsz),tx0=(W-tw)/2;
   page.drawText(ttl,{x:tx0,y:y,size:tsz,font:FB,color:NAVY});page.drawLine({start:{x:tx0,y:y-2},end:{x:tx0+tw,y:y-2},thickness:.8,color:NAVY});y-=22;
-  const info=[["Nom et prénom",o.holder],["Identifiant",o.sid||"-"]];if(o.country)info.push(["Destination",o.country]);if(o.hdr)o.hdr.forEach(r=>info.push(r));info.push(["Document N°",o.no],["Code de vérification",o.code],["Date d’émission",dTxt]);if(o.agr)info.push(["Date d’effet","date de la dernière signature"]);
+  const info=[["Nom et prénom",o.holder],["Identifiant",o.sid||"-"]];if(o.country)info.push(["Destination",o.country]);if(o.hdr)o.hdr.forEach(r=>info.push(r));info.push(["Document N°",o.no]);if(o.agr)info.push(["Code de vérification",o.code]);info.push(["Date d’émission",dTxt]);if(o.agr)info.push(["Date d’effet","date de la dernière signature"]);
   const ih=info.length*14+14;page.drawRectangle({x:M+20,y:y-ih,width:CW-40,height:ih,borderColor:BOX,borderWidth:.9});
-  const iq=Math.min(72,ih-16);sgQR(page,url,M+20+CW-40-iq-12,y-ih+(ih-iq)/2,iq);
-  info.forEach(([k,v],i)=>{const t=T(k+" : "+v);page.drawText(t,{x:M+30,y:y-18-i*14,size:fit(FB,t,10,CW-60-iq-14),font:FB,color:NAVY})});y-=ih+22;
+  const iq=o.agr?Math.min(72,ih-16):0;if(iq)sgQR(page,url,M+20+CW-40-iq-12,y-ih+(ih-iq)/2,iq);
+  info.forEach(([k,v],i)=>{const t=T(k+" : "+v);page.drawText(t,{x:M+30,y:y-18-i*14,size:fit(FB,t,10,CW-60-(iq?iq+14:0)),font:FB,color:NAVY})});y-=ih+22;
   const TX=M+14,TW=CW-28,INK=rgb(0,0,0);
   String(o.body||"").split("\n").forEach(raw=>{
    if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),10.5,TW);ens(o.agr&&/^## Article 18/.test(raw)?380:ls.length*15+14+42);y-=8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});return}
@@ -1598,13 +1598,13 @@ async function sgBuild(o){
  }
  const n=pdf.getPageCount(),sig=T(o.signer).toUpperCase();
  pdf.getPages().forEach((p,i)=>{const {width:w,height:h}=p.getSize(),qx=26;
-  if(!o.src&&i>0&&i<n-1){const qz=40;sgQR(p,url,w-M-qz,h-16-qz,qz)}
+  if(o.agr&&i>0&&i<n-1){const qz=40;sgQR(p,url,w-M-qz,h-16-qz,qz)}
   const s1=T("DOCUMENT SIGN\u00c9 \u00c9LECTRONIQUEMENT, ne remplace pas le document original | CSV : "+o.code+" | V\u00e9rifiez l\u2019int\u00e9grit\u00e9 de ce document : "+url),mx=Math.min(h-FOOT-40,680);
   p.drawText(s1,{x:16,y:FOOT+10,size:fit(F,s1,7,mx),font:F,color:RED,rotate:degrees(90)});
   p.drawLine({start:{x:qx,y:FOOT-8},end:{x:w-26,y:FOOT-8},thickness:.7,color:rgb(.2,.2,.2)});
   if(o.src)sgQR(p,url,qx,14,66);
   const tx=o.src?qx+78:qx+6,aw=w-26-tx,L=[["CSV : "+o.code+"   |   N° "+o.no,FB],["ADRESSE DE VÉRIFICATION : "+url,FB],["SIGNATAIRE(1) : "+sig+" | DATE : "+stamp+" | Signature électronique",FB]];
-  if(!o.src){const tp=T(L.shift()[0]);p.drawText(tp,{x:(w-FB.widthOfTextAtSize(tp,8.5))/2,y:h-22,size:8.5,font:FB,color:NAVY})}
+  if(o.agr){const tp=T(L.shift()[0]);p.drawText(tp,{x:(w-FB.widthOfTextAtSize(tp,8.5))/2,y:h-22,size:8.5,font:FB,color:NAVY})}
   L.forEach(([t,f],k)=>{const tt=T(t);p.drawText(tt,{x:tx,y:FOOT-26-k*13,size:fit(f,tt,8,aw),font:f,color:rgb(.07,.1,.18)})});
   const pg="Page "+(i+1)+"/"+n;p.drawText(pg,{x:w-26-F.widthOfTextAtSize(pg,7),y:20,size:7,font:F,color:GRAY})});
  pdf.setTitle(o.title);pdf.setAuthor("Campus Étudiant");pdf.setSubject(o.no);pdf.setCreator("Campus Étudiant");pdf.setProducer("Campus Étudiant e-signature");pdf.setCreationDate(new Date(o.ms));pdf.setModificationDate(new Date(o.ms));
