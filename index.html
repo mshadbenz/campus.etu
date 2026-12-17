@@ -1546,7 +1546,7 @@ async function sgBuild(o){
  let F,FB;try{await sgFont();pdf.registerFontkit(window.fontkit);F=await pdf.embedFont(SGFB.r,{subset:true});FB=await pdf.embedFont(SGFB.b,{subset:true})}catch(e){console.error("font",e);F=await pdf.embedFont(StandardFonts.Helvetica);FB=await pdf.embedFont(StandardFonts.HelveticaBold)}
  const logo=await pdf.embedPng(LOGOK);
  const NAVY=rgb(0,0,0),GRAY=rgb(0,0,0),LINE=rgb(0.83,0.83,0.83),RED=rgb(0,0,0),W=595.28,H=841.89,M=52,CW=W-2*M,FOOT=96;
- const dTxt=sgDate(o.ms,"fr-FR"),d2=n=>String(n).padStart(2,"0"),h12=t=>{const x=new Date(t),h=x.getHours();return d2(h%12||12)+":"+d2(x.getMinutes())+":"+d2(x.getSeconds())+(h<12?"am":"pm")},dd=new Date(o.ms),stamp=d2(dd.getDate())+"/"+d2(dd.getMonth()+1)+"/"+dd.getFullYear()+" "+d2(dd.getHours())+":"+d2(dd.getMinutes());
+ const dTxt=sgDate(o.ms,"fr-FR"),d2=n=>String(n).padStart(2,"0"),h12=t=>{const x=new Date(t),h=x.getHours();return d2(h%12||12)+":"+d2(x.getMinutes())+(h<12?"am":"pm")},dd=new Date(o.ms),stamp=d2(dd.getDate())+"/"+d2(dd.getMonth()+1)+"/"+dd.getFullYear()+" "+d2(dd.getHours())+":"+d2(dd.getMinutes());
  const url=SGURL+"?c="+o.code,T=t=>sgTxt(F,t);
  const fit=(font,t,size,max)=>{const w=font.widthOfTextAtSize(t,size);return w>max?size*max/w:size};
  const BOX=rgb(0,0,0);
