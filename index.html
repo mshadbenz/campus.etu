@@ -1545,7 +1545,7 @@ async function sgBuild(o){
  const pdf=await PDFDocument.create();
  let F,FB;try{await sgFont();pdf.registerFontkit(window.fontkit);F=await pdf.embedFont(SGFB.r,{subset:true});FB=await pdf.embedFont(SGFB.b,{subset:true})}catch(e){console.error("font",e);F=await pdf.embedFont(StandardFonts.Helvetica);FB=await pdf.embedFont(StandardFonts.HelveticaBold)}
  const logo=await pdf.embedPng(LOGOK);
- const NAVY=rgb(0,0,0),GRAY=rgb(0,0,0),LINE=rgb(0.83,0.83,0.83),RED=rgb(0,0,0),W=595.28,H=841.89,M=52,CW=W-2*M,FOOT=96;
+ const CP=!!o.agr&&String(o.body||"").length>9000,NAVY=rgb(0,0,0),GRAY=rgb(0,0,0),LINE=rgb(0.83,0.83,0.83),RED=rgb(0,0,0),W=595.28,H=841.89,M=CP?38:52,CW=W-2*M,FOOT=CP?82:96,FS=CP?7.7:10,LH=CP?9.5:14,BL=CP?2.5:7;
  const dTxt=sgDate(o.ms,"fr-FR"),d2=n=>String(n).padStart(2,"0"),h12=t=>{const x=new Date(t),h=x.getHours();return d2(h%12||12)+":"+d2(x.getMinutes())+(h<12?"am":"pm")},dd=new Date(o.ms),stamp=d2(dd.getDate())+"/"+d2(dd.getMonth()+1)+"/"+dd.getFullYear()+" "+d2(dd.getHours())+":"+d2(dd.getMinutes());
  const url=SGURL+"?c="+o.code,T=t=>sgTxt(F,t);
  const fit=(font,t,size,max)=>{const w=font.widthOfTextAtSize(t,size);return w>max?size*max/w:size};
@@ -1576,13 +1576,13 @@ async function sgBuild(o){
   info.forEach(([k,v],i)=>{const t=T(k+" : "+v);page.drawText(t,{x:M+30,y:y-18-i*14,size:fit(FB,t,10,CW-60-(iq?iq+14:0)),font:FB,color:NAVY})});y-=ih+22;
   const TX=M+14,TW=CW-28,INK=rgb(0,0,0);
   String(o.body||"").split("\n").forEach(raw=>{
-   if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),10.5,TW);ens(o.agr&&/^## Article (18|10 : Signature|5 : Prise)/.test(raw)?430:ls.length*15+14+42);y-=8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});return}
-   if(!raw.trim()){y-=7;return}
-   raw=sgAB(raw,[o.holder]);if(/^\*\*[^*]+\*\*\s*$/.test(raw))ens(14+42);
-   if(raw.indexOf("**")>=0||o.agr){const tk=[],spw=F.widthOfTextAtSize(" ",10);let trail=false;raw.split(/(\*\*[^*]+\*\*)/).forEach(seg=>{const b=/^\*\*[^*]+\*\*$/.test(seg),t=b?seg.slice(2,-2):seg,re=/(\s*)(\S+)/g;let m,first=true;while((m=re.exec(t))){tk.push({w:sgTxt(b?FB:F,m[2]),b,sp:m[1].length>0||(first&&trail)});first=false}if(t.length)trail=/\s$/.test(t)||(!/\S/.test(t)&&trail)});
-    const lines=[];let cur=[],x=0;tk.forEach(k=>{const fo=k.b?FB:F,w=fo.widthOfTextAtSize(k.w,10),gap=cur.length&&k.sp?spw:0;if(cur.length&&x+gap+w>TW){lines.push(cur);cur=[];x=0}const g2=cur.length&&k.sp?spw:0;cur.push({...k,x:x+g2,fo});x+=g2+w});if(cur.length)lines.push(cur);
-    lines.forEach((ln,li)=>{ens(li==0?(lines.length<=3?14*lines.length:28):(li==lines.length-2&&lines.length>3?28:14));let ex=0;if(o.agr&&li<lines.length-1&&ln.length>1){const lk=ln[ln.length-1],lw=lk.x+lk.fo.widthOfTextAtSize(lk.w,10),ng=ln.filter((k,i)=>i>0&&k.x>(ln[i-1].x+ln[i-1].fo.widthOfTextAtSize(ln[i-1].w,10)+.01)).length;if(ng&&TW>lw)ex=(TW-lw)/ng}let sh=0;ln.forEach((k,i)=>{if(i>0&&k.x>(ln[i-1].x+ln[i-1].fo.widthOfTextAtSize(ln[i-1].w,10)+.01))sh+=ex;page.drawText(k.w,{x:TX+k.x+sh,y:y-12,size:10,font:k.fo,color:k.b?NAVY:INK})});y-=14});return}
-   {const wl=sgWrap(F,raw,10,TW);wl.forEach((l,li)=>{ens(li==0?(wl.length<=3?14*wl.length:28):(li==wl.length-2&&wl.length>3?28:14));page.drawText(l,{x:TX,y:y-12,size:10,font:F,color:INK});y-=14})}});
+   if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),FS+.5,TW);ens(o.agr&&/^## Article (18|10 : Signature|5 : Prise)/.test(raw)?(CP?235:430):ls.length*(LH+1)+14+42);y-=CP?5:8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-(FS+2),size:FS+.5,font:FB,color:NAVY});y-=LH+1});return}
+   if(!raw.trim()){y-=BL;return}
+   raw=sgAB(raw,[o.holder]);if(/^\*\*[^*]+\*\*\s*$/.test(raw))ens(LH+42);
+   if(raw.indexOf("**")>=0||o.agr){const tk=[],spw=F.widthOfTextAtSize(" ",FS);let trail=false;raw.split(/(\*\*[^*]+\*\*)/).forEach(seg=>{const b=/^\*\*[^*]+\*\*$/.test(seg),t=b?seg.slice(2,-2):seg,re=/(\s*)(\S+)/g;let m,first=true;while((m=re.exec(t))){tk.push({w:sgTxt(b?FB:F,m[2]),b,sp:m[1].length>0||(first&&trail)});first=false}if(t.length)trail=/\s$/.test(t)||(!/\S/.test(t)&&trail)});
+    const lines=[];let cur=[],x=0;tk.forEach(k=>{const fo=k.b?FB:F,w=fo.widthOfTextAtSize(k.w,FS),gap=cur.length&&k.sp?spw:0;if(cur.length&&x+gap+w>TW){lines.push(cur);cur=[];x=0}const g2=cur.length&&k.sp?spw:0;cur.push({...k,x:x+g2,fo});x+=g2+w});if(cur.length)lines.push(cur);
+    lines.forEach((ln,li)=>{ens(li==0?(lines.length<=3?LH*lines.length:2*LH):(li==lines.length-2&&lines.length>3?2*LH:LH));let ex=0;if(o.agr&&li<lines.length-1&&ln.length>1){const lk=ln[ln.length-1],lw=lk.x+lk.fo.widthOfTextAtSize(lk.w,FS),ng=ln.filter((k,i)=>i>0&&k.x>(ln[i-1].x+ln[i-1].fo.widthOfTextAtSize(ln[i-1].w,FS)+.01)).length;if(ng&&TW>lw)ex=(TW-lw)/ng}let sh=0;ln.forEach((k,i)=>{if(i>0&&k.x>(ln[i-1].x+ln[i-1].fo.widthOfTextAtSize(ln[i-1].w,FS)+.01))sh+=ex;page.drawText(k.w,{x:TX+k.x+sh,y:y-(FS+2),size:FS,font:k.fo,color:k.b?NAVY:INK})});y-=LH});return}
+   {const wl=sgWrap(F,raw,FS,TW);wl.forEach((l,li)=>{ens(li==0?(wl.length<=3?LH*wl.length:2*LH):(li==wl.length-2&&wl.length>3?2*LH:LH));page.drawText(l,{x:TX,y:y-(FS+2),size:FS,font:F,color:INK});y-=LH})}});
   if(o.rows&&o.rows.length){y-=6;
    const am=o.rows[0],rest=o.rows.slice(1),aw=T(am[1]),wd=T(o.words||"");
    const bh=wd?70:52;ens(bh+10);
@@ -1593,8 +1593,8 @@ async function sgBuild(o){
    if(wd){const ws=fit(F,wd,8.5,CW-70);page.drawText(wd,{x:(W-F.widthOfTextAtSize(wd,ws))/2,y:y-58,size:ws,font:F,color:INK})}
    y-=bh+16;
    rest.forEach(([k,v])=>{const ls=sgWrap(FB,k+" : "+v,10.5,TW-20);ens(ls.length*15+4);ls.forEach(l=>{page.drawText(l,{x:TX+20,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});y-=2})}
-  ens(o.agr?150:215);y-=26;
-  if(o.agr){const bw=(CW-14)/2,bh=142,x1=M,x2=M+bw+14;ens(bh+145);
+  ens(o.agr?150:215);y-=CP?12:26;
+  if(o.agr){const bw=(CW-14)/2,bh=CP?126:142,x1=M,x2=M+bw+14;ens(bh+(CP?95:145));
    [x1,x2].forEach(x=>page.drawRectangle({x,y:y-bh,width:bw,height:bh,borderColor:BOX,borderWidth:.8}));
    let ly=y-15;const dr=(x,t,f,z,c,w2)=>{sgWrap(f,T(t),z,(w2||bw)-18).forEach(l=>{page.drawText(l,{x:x+9,y:ly,size:z,font:f,color:c||INK});ly-=z+4})};
    dr(x1,"Le Client",FB,10.5,NAVY);dr(x1,o.holder||"",FB,10.5,NAVY);if(o.sid)dr(x1,"Identifiant : "+o.sid,F,9);ly-=2;if(o.cs){dr(x1,"Date et lieu de naissance : "+o.cs.dob+" à "+o.cs.pob,F,9);dr(x1,"Carte d’identité n° : "+o.cs.no,F,9);dr(x1,"délivrée le "+o.cs.date+" par "+o.cs.auth,F,9);ly-=2;dr(x1,"Signé électroniquement le "+sgDate(o.cs.at,"fr-FR")+" à "+h12(o.cs.at),F,8.5)}else{dr(x1,"Le Client écrit à la main la date de signature et la mention « Lu et approuvé », puis signe :",F,8);ly-=6;[["Date de signature :",100],["Lu et approuvé :",84]].forEach(([lb,lw])=>{page.drawText(T(lb),{x:x1+9,y:ly,size:8.5,font:FB,color:NAVY});page.drawLine({start:{x:x1+9+lw,y:ly-2},end:{x:x1+bw-10,y:ly-2},thickness:.5,color:GRAY});ly-=17});dr(x1,"Signature :",FB,8.5,NAVY)}
@@ -1602,7 +1602,7 @@ async function sgBuild(o){
    y-=bh+10}
   else{const pl=T("Fait électroniquement le "+dTxt);page.drawText(pl,{x:(W-F.widthOfTextAtSize(pl,10))/2,y:y-4,size:10,font:F,color:INK});y-=30;
   [o.role,o.signer].forEach(t=>{const tt=T(t);if(!tt.trim())return;page.drawText(tt,{x:(W-FB.widthOfTextAtSize(tt,10.5))/2,y:y-4,size:10.5,font:FB,color:NAVY});y-=18})}
-  {y-=26;sgQR(page,url,(W-92)/2,y-92,92);y-=100;{const ct="Code : "+o.code,cw=FB.widthOfTextAtSize(ct,9);page.drawText(ct,{x:(W-cw)/2,y:y-2,size:9,font:FB,color:NAVY});const vt=T("Scannez pour v\u00e9rifier ce document"),vw=F.widthOfTextAtSize(vt,7.5);page.drawText(vt,{x:(W-vw)/2,y:y-13,size:7.5,font:F,color:GRAY})}}
+  {y-=CP?12:26;const QZ=CP?66:92;sgQR(page,url,(W-QZ)/2,y-QZ,QZ);y-=QZ+8;{const ct="Code : "+o.code,cw=FB.widthOfTextAtSize(ct,9);page.drawText(ct,{x:(W-cw)/2,y:y-2,size:9,font:FB,color:NAVY});const vt=T("Scannez pour v\u00e9rifier ce document"),vw=F.widthOfTextAtSize(vt,7.5);page.drawText(vt,{x:(W-vw)/2,y:y-13,size:7.5,font:F,color:GRAY})}}
   /* contact footer, as on the official letter */
   const fy=FOOT+22,c1=T("COURRIEL : support@campus-etu.com");page.drawRectangle({x:M,y:fy-3,width:F.widthOfTextAtSize(c1,6.5)+8,height:11,borderColor:BOX,borderWidth:.5});page.drawText(c1,{x:M+4,y:fy,size:6.5,font:F,color:INK});
   [["Campus Étudiant - campus-etu.com"],[(typeof CONFIG!=="undefined"&&CONFIG.whatsapp?"WhatsApp : +"+CONFIG.whatsapp:"")]].forEach(([t],k)=>{const tt=T(t.replace(/ : $/,""));if(!tt.trim())return;page.drawText(tt,{x:W-M-FB.widthOfTextAtSize(tt,6.5),y:fy+9-k*9,size:6.5,font:FB,color:INK})})
