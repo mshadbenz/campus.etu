@@ -1461,7 +1461,7 @@ function makeZip(items){const enc=new TextEncoder(),parts=[],cen=[];let off=0;co
   cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+u.length}
  let cs=0;cen.forEach(x=>cs+=x.length);const ed=new DataView(new ArrayBuffer(22));ed.setUint32(0,0x06054b50,true);ed.setUint16(8,items.length,true);ed.setUint16(10,items.length,true);ed.setUint32(12,cs,true);ed.setUint32(16,off,true);
  return new Blob([...parts,...cen,new Uint8Array(ed.buffer)],{type:"application/zip"})}
-let SFBUSY=false;
+let SFBUSY=false,LASTSTU=null;
 async function saveFolders(list){if(SFBUSY)return;list=(list||[]).filter(x=>x&&x.fid);if(!list.length){toast(q("No students to save yet",LANG));return}
  SFBUSY=true;let root=null,zip=null;
  try{if(typeof window.showDirectoryPicker==="function"){toast(q("Pick a folder on your Desktop (create “Campus Étudiant”), then allow access",LANG),8000);try{root=await window.showDirectoryPicker({id:"ce-students",mode:"readwrite",startIn:"desktop"})}catch(e){if(e&&e.name==="AbortError"){SFBUSY=false;return}root=null}}
@@ -1867,7 +1867,7 @@ async function wkLive(db,u){
  sub("tasks","tasks");sub("earnings","earn");sub("clients","cl")}
 function wkWatch(db,u){
  if(st.role==="student")UNS.push(db.doc("workers/"+u.uid).onSnapshot(sn=>{WK.rec=sn.exists?{id:sn.id,...sn.data()}:null;softRender()},()=>{}));
- if(st.role==="admin")UNS.push(db.collection("workers").onSnapshot(r=>{WK.list=r.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(b.at||0)-(a.at||0));mkN();softRender()},()=>{}))}
+ if(st.role==="admin")UNS.push(db.collection("workers").onSnapshot(r=>{WK.list=r.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(b.at||0)-(a.at||0));if(typeof LASTSTU!=="undefined"&&LASTSTU&&APPLYSTU)APPLYSTU(LASTSTU);else{mkN();softRender()}},()=>{}))}
 async function wkEnter(){const u=CU;if(!u)return;try{stopLive();st.role="worker";await liveInit(u);st.tab=TABS.worker[0][0];render()}catch(e){console.error(e);toast(q("Could not open the worker dashboard.",LANG),6000)}}
 async function wkLoad(uid){try{const db=await getDB(),g=async p=>(await db.collection("workers/"+uid+"/"+p).get()).docs.map(x=>({id:x.id,...x.data()})),d=(a,b)=>(b.at||0)-(a.at||0);WK.det[uid]={tasks:(await g("tasks")).sort(d),earn:(await g("earnings")).sort(d),cl:(await g("clients")).sort(d)};softRender()}catch(e){console.error(e);delete WK.ld[uid];toast(q("Could not load.",LANG),5000)}}
 async function wkSync(w){const db=await getDB(),sn=await db.collection("students").where("refBy","==",w.ref).get(),b=db.batch();let n=0;
@@ -2507,7 +2507,7 @@ function persist(){if(st.role==="worker")return;if(!AUTH||!UID||!window.firebase
  })}
 function softRender(){if(!R||!R.isConnected)return;const a=document.activeElement;if(a&&R.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="search"){PENDR=true;return}render()}
 document.addEventListener("focusout",()=>{if(PENDR)setTimeout(()=>{const a=document.activeElement;if(PENDR&&!(a&&R&&R.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){PENDR=false;R&&R.isConnected&&render()}},120)});
-function stopLive(){UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];SLOTS.length=0;APPTS.length=0;if(APPQ){try{APPQ()}catch(e){}APPQ=null}CU=null;APPST="loading";APPD=null;Object.keys(APPS).forEach(k=>delete APPS[k]);UID=null;S.length=0;Object.keys(MSA).forEach(k=>delete MSA[k]);N.student=[];N.admin=[];wkReset()}
+function stopLive(){UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];LASTSTU=null;SLOTS.length=0;APPTS.length=0;if(APPQ){try{APPQ()}catch(e){}APPQ=null}CU=null;APPST="loading";APPD=null;Object.keys(APPS).forEach(k=>delete APPS[k]);UID=null;S.length=0;Object.keys(MSA).forEach(k=>delete MSA[k]);N.student=[];N.admin=[];wkReset()}
 async function liveInit(u){stopLive();CU=u;UID=u.uid;st.sel=0;st.ctry=undefined;st.q="";st.bell=false;st.acc=false;st.del=false;st.gate=null;st.sn=false;st.tab=TABS[st.role][0][0];const db=await getDB();
  if(st.role==="worker"){await wkLive(db,u);return}
  if(st.role==="student"){
@@ -2519,7 +2519,7 @@ async function liveInit(u){stopLive();CU=u;UID=u.uid;st.sel=0;st.ctry=undefined;
    UNS.push(db.collection("students/"+u.uid+"/msgs").onSnapshot(q=>{mine=q.docs.map(x=>({id:x.id,...x.data()}));if(S[0]&&S[0].fid===u.uid){mkMsgs(S[0],mine);mkN();softRender()}},()=>{}))})
  }else{
   await new Promise((res,rej)=>{let first=true;
-   const applyStu=q=>{const keep=S[st.sel]&&S[st.sel].fid;S.length=0;q.docs.forEach(x=>S.push(fromDoc(x.id,x.data())));
+   const applyStu=q=>{const keep=S[st.sel]&&S[st.sel].fid;S.length=0;LASTSTU=q;const wkIds=new Set((WK.list||[]).map(w=>w.id));q.docs.forEach(x=>{if(st.role==='admin'&&wkIds.has(x.id))return;S.push(fromDoc(x.id,x.data()))});
     S.sort((a,b)=>String(a.name).localeCompare(String(b.name)));if(!S.length)S.push(emptyStudent());S.forEach((s,i)=>{s.id=i;if(s.fid)mkMsgs(s,MSA[s.fid])});
     const k=S.findIndex(s=>s.fid&&s.fid===keep);st.sel=k>=0?k:0;mkN();if(first){first=false;res()}else softRender()};
    APPLYSTU=applyStu;UNS.push(db.collection("students").onSnapshot(q=>{applyStu(q)},rej));
