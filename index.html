@@ -1577,7 +1577,7 @@ async function sgBuild(o){
   info.forEach(([k,v],i)=>{const t=T(k+" : "+v);page.drawText(t,{x:M+30,y:y-18-i*14,size:fit(FB,t,10,CW-60-(iq?iq+14:0)),font:FB,color:NAVY})});y-=ih+22;
   const TX=M+14,TW=CW-28,INK=rgb(0,0,0);
   String(o.body||"").split("\n").forEach(raw=>{
-   if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),FS+.5,TW);ens(o.agr&&/^## Article (15 : Signature|10 : Signature|5 : Prise)/.test(raw)?(CP?235:430):ls.length*(LH+1)+14+42);y-=CP?5:8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-(FS+2),size:FS+.5,font:FB,color:NAVY});y-=LH+1});return}
+   if(/^##\s/.test(raw)){const ls=sgWrap(FB,raw.slice(3),FS+.5,TW);ens(o.agr&&/^## Article (15 : Signature|10 : Signature|5 : Prise)/.test(raw)?(CP?235:300):ls.length*(LH+1)+14+42);y-=CP?5:8;ls.forEach(l=>{page.drawText(l,{x:TX,y:y-(FS+2),size:FS+.5,font:FB,color:NAVY});y-=LH+1});return}
    if(!raw.trim()){y-=BL;return}
    raw=sgAB(raw,[o.holder]);if(/^\*\*[^*]+\*\*\s*$/.test(raw))ens(LH+42);
    if(raw.indexOf("**")>=0||o.agr){const tk=[],spw=F.widthOfTextAtSize(" ",FS);let trail=false;raw.split(/(\*\*[^*]+\*\*)/).forEach(seg=>{const b=/^\*\*[^*]+\*\*$/.test(seg),t=b?seg.slice(2,-2):seg,re=/(\s*)(\S+)/g;let m,first=true;while((m=re.exec(t))){tk.push({w:sgTxt(b?FB:F,m[2]),b,sp:m[1].length>0||(first&&trail)});first=false}if(t.length)trail=/\s$/.test(t)||(!/\S/.test(t)&&trail)});
@@ -1595,7 +1595,7 @@ async function sgBuild(o){
    y-=bh+16;
    rest.forEach(([k,v])=>{const ls=sgWrap(FB,k+" : "+v,10.5,TW-20);ens(ls.length*15+4);ls.forEach(l=>{page.drawText(l,{x:TX+20,y:y-12,size:10.5,font:FB,color:NAVY});y-=15});y-=2})}
   ens(o.agr?150:215);y-=CP?12:18;
-  if(o.agr){const bw=(CW-14)/2,bh=CP?126:142,x1=M,x2=M+bw+14;ens(bh+(CP?95:145));
+  if(o.agr){const bw=(CW-14)/2,bh=CP?126:142,x1=M,x2=M+bw+14;ens(bh+(CP?95:60));
    [x1,x2].forEach(x=>page.drawRectangle({x,y:y-bh,width:bw,height:bh,borderColor:BOX,borderWidth:.8}));
    let ly=y-15;const dr=(x,t,f,z,c,w2)=>{sgWrap(f,T(t),z,(w2||bw)-18).forEach(l=>{page.drawText(l,{x:x+9,y:ly,size:z,font:f,color:c||INK});ly-=z+4})};
    dr(x1,"Le Client",FB,10.5,NAVY);dr(x1,o.holder||"",FB,10.5,NAVY);if(o.sid)dr(x1,"Identifiant : "+o.sid,F,9);ly-=2;if(o.cs){dr(x1,"Date et lieu de naissance : "+o.cs.dob+" à "+o.cs.pob,F,9);dr(x1,"Carte d’identité n° : "+o.cs.no,F,9);dr(x1,"délivrée le "+o.cs.date+" par "+o.cs.auth,F,9);ly-=2;dr(x1,"Signé électroniquement le "+sgDate(o.cs.at,"fr-FR")+" à "+h12(o.cs.at),F,8.5)}else{dr(x1,"Le Client écrit à la main la date de signature et la mention « Lu et approuvé », puis signe :",F,8);ly-=6;[["Date de signature :",100],["Lu et approuvé :",84]].forEach(([lb,lw])=>{page.drawText(T(lb),{x:x1+9,y:ly,size:8.5,font:FB,color:NAVY});page.drawLine({start:{x:x1+9+lw,y:ly-2},end:{x:x1+bw-10,y:ly-2},thickness:.5,color:GRAY});ly-=17});dr(x1,"Signature :",FB,8.5,NAVY)}
@@ -1603,7 +1603,7 @@ async function sgBuild(o){
    y-=bh+10}
   else{const pl=T("Fait électroniquement le "+dTxt);page.drawText(pl,{x:(W-F.widthOfTextAtSize(pl,10))/2,y:y-4,size:10,font:F,color:INK});y-=30;
   [o.role,o.signer].forEach(t=>{const tt=T(t);if(!tt.trim())return;page.drawText(tt,{x:(W-FB.widthOfTextAtSize(tt,10.5))/2,y:y-4,size:10.5,font:FB,color:NAVY});y-=18})}
-  {y-=CP?12:26;const QZ=CP?66:92;sgQR(page,url,(W-QZ)/2,y-QZ,QZ);y-=QZ+8;{const ct="Code : "+o.code,cw=FB.widthOfTextAtSize(ct,9);page.drawText(ct,{x:(W-cw)/2,y:y-2,size:9,font:FB,color:NAVY});const vt=T("Scannez pour v\u00e9rifier ce document"),vw=F.widthOfTextAtSize(vt,7.5);page.drawText(vt,{x:(W-vw)/2,y:y-13,size:7.5,font:F,color:GRAY})}}
+  {y-=CP?12:26;const QZ=o.agr?0:(CP?66:92);if(QZ){sgQR(page,url,(W-QZ)/2,y-QZ,QZ);y-=QZ+8}{const ct="Code : "+o.code,cw=FB.widthOfTextAtSize(ct,9);page.drawText(ct,{x:(W-cw)/2,y:y-2,size:9,font:FB,color:NAVY});const vt=T((o.agr?"V\u00e9rifiez ce document avec le QR code en haut de page":"Scannez pour v\u00e9rifier ce document")),vw=F.widthOfTextAtSize(vt,7.5);page.drawText(vt,{x:(W-vw)/2,y:y-13,size:7.5,font:F,color:GRAY})}}
   if(o.cs&&o.cs.dh){page=addPage();y=H-96;const cx=M+14,cw=CW-28,ttl2=T("CERTIFICAT DE SIGNATURE ÉLECTRONIQUE"),ts2=fit(FB,ttl2,13,cw);page.drawText(ttl2,{x:(W-FB.widthOfTextAtSize(ttl2,ts2))/2,y,size:ts2,font:FB,color:NAVY});y-=26;
    const when=sgDate(o.cs.at,"fr-FR")+" à "+h12(o.cs.at)+(o.cs.tz?" ("+o.cs.tz+")":""),CR=[["Document",o.title+" — N° "+o.no],["Code de vérification",o.code],["Signataire (Client)",o.holder+(o.sid?" — "+o.sid:"")],["Pièce d’identité","Carte d’identité nationale n° "+o.cs.no+", délivrée le "+o.cs.date+" par "+o.cs.auth],["Signature saisie",o.cs.sig],["Date et heure de signature du Client",when],["Vérification par e-mail",o.cs.ev?"Lien de vérification confirmé le "+sgDate(o.cs.ev,"fr-FR")+" à "+h12(o.cs.ev)+(o.cs.evm?" ("+o.cs.evm+")":""):"non disponible"],["Adresse IP",o.cs.ip||"non disponible"],["Appareil utilisé",o.cs.ua||"non disponible"],["Compte connecté",(o.cs.em||"")+(o.cs.uid?" (identifiant "+o.cs.uid+")":"")||"non disponible"],["Signature du Bureau",(o.signer||"")+" — "+sgDate(o.ms,"fr-FR")+" à "+h12(o.ms)],["Empreinte SHA-256 du document d’origine",o.cs.dh]];
    CR.forEach(([k,v])=>{const kt=T(k),ls=sgWrap(F,T(String(v)),9.5,cw-190),h=Math.max(1,ls.length)*13+9;page.drawText(kt,{x:cx,y:y-11,size:8.5,font:FB,color:GRAY});ls.forEach((l,i)=>page.drawText(l,{x:cx+190,y:y-11-i*13,size:9.5,font:F,color:INK}));y-=h;page.drawLine({start:{x:M,y:y+3},end:{x:W-M,y:y+3},thickness:.4,color:LINE})});
@@ -1616,7 +1616,7 @@ async function sgBuild(o){
  if(o.pv)pdf.getPages().forEach(pg=>pg.drawText("APERCU - NON EMIS",{x:80,y:260,size:62,font:FB,color:rgb(.8,.8,.8),rotate:degrees(40),opacity:.55}));
  const n=pdf.getPageCount(),sig=T(o.signer).toUpperCase();
  pdf.getPages().forEach((p,i)=>{const {width:w,height:h}=p.getSize(),qx=26;
-  if(o.agr&&i>0&&i<n-1){const qz=40;sgQR(p,url,w-M-qz,h-16-qz,qz)}
+  if(o.agr&&i>0){const qz=40;sgQR(p,url,w-M-qz,h-16-qz,qz)}
   const s1=T("DOCUMENT SIGN\u00c9 \u00c9LECTRONIQUEMENT, ne remplace pas le document original | CSV : "+o.code+" | V\u00e9rifiez l\u2019int\u00e9grit\u00e9 de ce document : "+url),mx=Math.min(h-FOOT-40,680);
   p.drawText(s1,{x:16,y:FOOT+10,size:fit(F,s1,7,mx),font:F,color:RED,rotate:degrees(90)});
   p.drawLine({start:{x:qx,y:FOOT-8},end:{x:w-26,y:FOOT-8},thickness:.7,color:rgb(.2,.2,.2)});
