@@ -5,83 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vérifier un document — Campus Étudiant</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0B1F44">
-<link rel="icon" href="/logo.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Cairo:wght@400;600;700&display=swap">
-<style>
-*{box-sizing:border-box}body{margin:0;font:17px/1.6 Outfit,Cairo,system-ui,sans-serif;color:#12264A;background:#F1FAFD}
-header{background:#0B1F44}.in{max-width:720px;margin:0 auto;padding:0 20px}header .in{display:flex;align-items:center;justify-content:space-between;height:72px}header img{height:46px;width:auto}
-header select{background:#fff;border:0;border-radius:999px;padding:8px 12px;font:inherit;font-size:14px}
-main{padding:38px 20px 40px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 6px}.mu{color:#52697C;margin:0 0 20px}
-form{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}input[type=text]{flex:1;min-width:200px;font:inherit;font-size:1.1rem;letter-spacing:.06em;text-transform:uppercase;padding:13px 16px;border:2px solid #D3E8F0;border-radius:14px;background:#fff;color:#12264A}
-button,.btn{font:inherit;font-weight:700;background:#0A93B8;color:#fff;border:0;border-radius:999px;padding:13px 24px;cursor:pointer}
-.card{background:#fff;border:2px solid #D3E8F0;border-radius:18px;padding:22px;margin-bottom:16px}
-.ok{border-color:#2DB67C;background:#F0FBF6}.bad{border-color:#E0645C;background:#FFF4F3}.na{border-color:#C9D6DE}
-.big{font-size:1.35rem;font-weight:700;margin:0 0 4px}.ok .big{color:#17824F}.bad .big{color:#B5352D}
-dl{margin:14px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:6px 18px}dt{color:#52697C;font-size:.92rem}dd{margin:0;font-weight:600}
-.drop{border:2px dashed #9CC9D8;border-radius:16px;padding:22px;text-align:center;color:#52697C;cursor:pointer;background:#F8FDFF}.drop:hover,.drop.on{background:#E0F6FC}
-.res{margin-top:12px;font-weight:700}.res.y{color:#17824F}.res.n{color:#B5352D}
-small{display:block;color:#52697C;margin-top:10px}a{color:#0A93B8}footer{text-align:center;color:#52697C;font-size:.9rem;padding:10px 20px 30px}
-[dir=rtl] form,[dir=rtl] dl{direction:rtl}
-</style>
+<link rel="canonical" href="https://verify.campus-etu.com/">
+<script>location.replace("https://verify.campus-etu.com/" + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://verify.campus-etu.com/"></noscript>
 </head>
-<body>
-<header><div class="in"><a href="/"><img src="/logo-white.png" alt="Campus Étudiant" width="156" height="46"></a><select id="lg" aria-label="Language"><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></div></header>
-<main class="in">
-<h1 id="t1"></h1><p class="mu" id="t2"></p>
-<form id="f"><input id="c" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX" aria-label="Code"><button id="go" type="submit"></button></form>
-<div id="out"></div>
-</main>
-<footer><a href="/" id="home"></a></footer>
-<script>
-const API="AIzaSyC8Z4R5GCXuBwtcaoudDs9qJq6ioWcvVEk",PROJ="campus-etu";
-const L={
-fr:{t1:"Vérifier un document",t2:"Saisissez le code imprimé sous le QR code du document, ou scannez-le.",go:"Vérifier",home:"Retour au site Campus Étudiant",
- ok:"Document authentique",bad:"Document révoqué",na:"Document introuvable",nad:"Aucun document ne correspond à ce code. Vérifiez le code ou contactez support@campus-etu.com.",
- badd:"Ce document a été annulé par Campus Étudiant. Il n’est plus valable.",okd:"Ce document a bien été délivré et signé électroniquement par Campus Étudiant.",
- type:"Type",no:"Numéro",date:"Date de délivrance",holder:"Titulaire",title:"Intitulé",amt:"Montant",
- types:{agreement:"Contrat de prestation de services",receipt:"Reçu de paiement",invoice:"Facture",payslip:"Fiche de paiement",collab:"Attestation de collaboration",attest:"Attestation",other:"Document"},
- fh:"Vérifier le fichier",fd:"Déposez ici le PDF que vous avez reçu pour vérifier qu’il n’a pas été modifié.",fy:"✔ Ce fichier est identique au document délivré.",fn:"✖ Ce fichier ne correspond pas au document délivré. Il a été modifié ou ce n’est pas l’original. Demandez l’original à Campus Étudiant.",
- note:"Seul le fichier PDF d’origine correspond exactement. Un PDF réenregistré, imprimé ou compressé sera signalé comme différent.",err:"Impossible de contacter le service de vérification. Réessayez dans un instant.",wait:"Vérification…"},
-en:{t1:"Verify a document",t2:"Enter the code printed under the document’s QR code, or scan it.",go:"Verify",home:"Back to the Campus Étudiant website",
- ok:"Genuine document",bad:"Revoked document",na:"Document not found",nad:"No document matches this code. Check the code or contact support@campus-etu.com.",
- badd:"This document was cancelled by Campus Étudiant. It is no longer valid.",okd:"This document was issued and electronically signed by Campus Étudiant.",
- type:"Type",no:"Number",date:"Issue date",holder:"Holder",title:"Title",amt:"Amount",
- types:{agreement:"Service agreement",receipt:"Payment receipt",invoice:"Invoice",payslip:"Pay slip",collab:"Collaboration certificate",attest:"Attestation",other:"Document"},
- fh:"Check the file",fd:"Drop the PDF you received here to check it has not been altered.",fy:"✔ This file is identical to the document that was issued.",fn:"✖ This file does not match the issued document. It was changed or it is not the original. Ask Campus Étudiant for the original.",
- note:"Only the original PDF file matches exactly. A re-saved, printed or compressed PDF will be reported as different.",err:"Could not reach the verification service. Please try again shortly.",wait:"Checking…"},
-ar:{t1:"التحقق من مستند",t2:"أدخل الرمز المطبوع أسفل رمز QR في المستند، أو امسحه.",go:"تحقق",home:"العودة إلى موقع Campus Étudiant",
- ok:"مستند أصلي",bad:"مستند ملغى",na:"المستند غير موجود",nad:"لا يوجد مستند مطابق لهذا الرمز. تحقق من الرمز أو راسل support@campus-etu.com.",
- badd:"تم إلغاء هذا المستند من طرف Campus Étudiant ولم يعد صالحًا.",okd:"تم إصدار هذا المستند وتوقيعه إلكترونيًا من طرف Campus Étudiant.",
- type:"النوع",no:"الرقم",date:"تاريخ الإصدار",holder:"صاحب المستند",title:"العنوان",amt:"المبلغ",
- types:{agreement:"عقد تقديم خدمات",receipt:"إيصال دفع",invoice:"فاتورة",payslip:"قسيمة دفع",collab:"شهادة تعاون",attest:"شهادة",other:"مستند"},
- fh:"تحقق من الملف",fd:"أسقط هنا ملف PDF الذي استلمته للتأكد من أنه لم يتم تعديله.",fy:"✔ هذا الملف مطابق للمستند الصادر.",fn:"✖ هذا الملف لا يطابق المستند الصادر. تم تعديله أو ليس النسخة الأصلية. اطلب النسخة الأصلية من Campus Étudiant.",
- note:"لا يطابق إلا ملف PDF الأصلي تمامًا. سيُعتبر ملف PDF أُعيد حفظه أو طُبع أو ضُغط مختلفًا.",err:"تعذّر الاتصال بخدمة التحقق. حاول مرة أخرى بعد قليل.",wait:"جارٍ التحقق…"}};
-const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let lang="fr";try{lang=localStorage.getItem("ce_lang")||""}catch(e){}if(!L[lang])lang=(navigator.language||"fr").slice(0,2);if(!L[lang])lang="fr";
-let REC=null,CODE="";
-function ui(){const t=L[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";$("#lg").value=lang;$("#t1").textContent=t.t1;$("#t2").textContent=t.t2;$("#go").textContent=t.go;$("#home").textContent=t.home;document.title=t.t1+" — Campus Étudiant";if(REC!==undefined&&CODE)show(REC)}
-const fv=(f,k)=>{const v=f&&f[k];if(!v)return"";return v.stringValue!==undefined?v.stringValue:v.integerValue!==undefined?Number(v.integerValue):v.doubleValue!==undefined?v.doubleValue:""};
-const fdate=ms=>new Date(Number(ms)).toLocaleDateString(lang==="ar"?"ar-DZ-u-nu-latn":lang==="fr"?"fr-FR":"en-GB",{day:"numeric",month:"long",year:"numeric"});
-function show(r){const t=L[lang],o=$("#out");
- if(r==="err"){o.innerHTML=`<div class="card na"><p class="big">${esc(t.err)}</p></div>`;return}
- if(!r){o.innerHTML=`<div class="card na"><p class="big">${esc(t.na)}</p><p style="margin:0">${esc(t.nad)}</p></div>`;return}
- const valid=r.st==="valid";
- o.innerHTML=`<div class="card ${valid?"ok":"bad"}"><p class="big">${valid?"✔ ":"✖ "}${esc(valid?t.ok:t.bad)}</p><p style="margin:0">${esc(valid?t.okd:t.badd)}</p><dl><dt>${t.type}</dt><dd>${esc(t.types[r.t]||t.types.other)}</dd><dt>${t.title}</dt><dd>${esc(r.ti)}</dd><dt>${t.no}</dt><dd>${esc(r.no)}</dd><dt>${t.date}</dt><dd>${esc(fdate(r.at))}</dd><dt>${t.holder}</dt><dd>${esc(r.nm)}</dd>${r.amt?`<dt>${t.amt}</dt><dd>${esc(r.amt)}</dd>`:""}</dl></div>
- <div class="card"><b>${esc(t.fh)}</b><div class="drop" id="dz" tabindex="0" role="button">${esc(t.fd)}<input id="fi" type="file" accept="application/pdf,.pdf" hidden></div><div class="res" id="rs" role="status"></div><small>${esc(t.note)}</small></div>`;
- const dz=$("#dz"),fi=$("#fi");dz.onclick=()=>fi.click();dz.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fi.click()}};
- dz.ondragover=e=>{e.preventDefault();dz.classList.add("on")};dz.ondragleave=()=>dz.classList.remove("on");dz.ondrop=e=>{e.preventDefault();dz.classList.remove("on");if(e.dataTransfer.files[0])chk(e.dataTransfer.files[0])};fi.onchange=()=>{if(fi.files[0])chk(fi.files[0])}}
-async function chk(f){const t=L[lang],rs=$("#rs");rs.className="res";rs.textContent=t.wait;try{const b=await f.arrayBuffer(),h=await crypto.subtle.digest("SHA-256",b),hex=[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("");const same=REC&&hex===REC.h;rs.className="res "+(same?"y":"n");rs.textContent=same?t.fy:t.fn}catch(e){rs.className="res n";rs.textContent=t.err}}
-async function look(code){code=String(code||"").toUpperCase().replace(/[^A-Z0-9-]/g,"");CODE=code;if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)){REC=null;show(null);return}
- $("#c").value=code;$("#out").innerHTML=`<p class="mu">${esc(L[lang].wait)}</p>`;
- try{const r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents/verify/${encodeURIComponent(code)}?key=${API}`);
-  if(r.status===404||r.status===403){REC=null;show(null);return}
-  if(!r.ok)throw 0;const j=await r.json(),f=j.fields||{};REC={t:fv(f,"t"),no:fv(f,"no"),nm:fv(f,"nm"),ti:fv(f,"ti"),at:fv(f,"at"),h:fv(f,"h"),st:fv(f,"st"),amt:fv(f,"amt")};show(REC)}
- catch(e){REC=undefined;show("err")}}
-$("#lg").onchange=e=>{lang=e.target.value;try{localStorage.setItem("ce_lang",lang)}catch(_){}ui()};
-$("#f").onsubmit=e=>{e.preventDefault();look($("#c").value)};
-$("#c").addEventListener("input",e=>{const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);e.target.value=v.replace(/(.{4})(?=.)/g,"$1-")});
-ui();const q=new URLSearchParams(location.search).get("c");if(q)look(q);
-</script>
+<body style="font-family:system-ui,sans-serif;text-align:center;padding:40px">
+<p><a href="https://verify.campus-etu.com/">Vérifier un document — Campus Étudiant</a></p>
 </body>
 </html>
